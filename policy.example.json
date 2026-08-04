@@ -1,0 +1,17 @@
+{
+  "default_reason": "no matching allow rule (default deny)",
+  "rules": [
+    {
+      "id": "block-destructive",
+      "effect": "deny",
+      "tool": "delete_database",
+      "reason": "destructive database operations are blocked"
+    },
+    {
+      "id": "allow-read-file",
+      "effect": "allow",
+      "tool": "read_file",
+      "reason": "read-only file access is permitted"
+    }
+  ]
+}

@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Open-source MCP runtime governance with pre-execution policy enforcement and policy-attested evidence that third parties can verify offline." />
+  <title>Ledgergate — Verifiable evidence for governed MCP actions</title>
+  <style>
+    :root {
+      --bg: #060707;
+      --surface: #0d0f0e;
+      --surface-2: #121513;
+      --line: #292e2a;
+      --line-strong: #3d463f;
+      --text: #f1f4f1;
+      --muted: #a2aaa4;
+      --muted-2: #747d76;
+      --signal: #2ee59d;
+      --signal-soft: #a5f3d1;
+      --signal-wash: rgba(46, 229, 157, .09);
+      --danger: #ff766f;
+      --danger-wash: rgba(255, 118, 111, .1);
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --max: 1180px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 76% 12%, rgba(46, 229, 157, .06), transparent 26rem),
+        var(--bg);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; }
+    code, pre { font-family: var(--mono); }
+
+    .container { width: min(calc(100% - 40px), var(--max)); margin-inline: auto; }
+    .skip-link { position: absolute; left: 16px; top: -80px; z-index: 100; padding: 10px 14px; background: var(--signal); color: #03120c; border-radius: 5px; }
+    .skip-link:focus { top: 12px; }
+
+    .nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(6, 7, 7, .82);
+      border-bottom: 1px solid rgba(61, 70, 63, .65);
+      backdrop-filter: blur(14px);
+    }
+    nav { height: 68px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 680; letter-spacing: -.02em; }
+    .brand-mark {
+      width: 27px; height: 27px; display: grid; place-items: center;
+      border: 1px solid var(--signal); border-radius: 5px; color: var(--signal);
+      font-family: var(--mono); font-size: 13px; box-shadow: 0 0 14px rgba(46,229,157,.13);
+    }
+    .nav-links { display: flex; align-items: center; gap: 27px; color: var(--muted); font-size: 14px; }
+    .nav-links a:hover, .nav-links a:focus-visible { color: var(--text); }
+    .nav-cta { border: 1px solid var(--line-strong); padding: 8px 13px; border-radius: 5px; color: var(--text) !important; }
+    .nav-cta:hover { border-color: var(--signal) !important; color: var(--signal-soft) !important; }
+    .menu-button { display: none; width: 44px; height: 44px; border: 0; background: transparent; color: var(--text); cursor: pointer; }
+
+    .hero { padding: 104px 0 88px; border-bottom: 1px solid var(--line); }
+    .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 78px; align-items: center; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--signal-soft); font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .13em; }
+    .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 10px var(--signal); }
+    h1 { margin: 24px 0 24px; max-width: 760px; font-size: clamp(46px, 5.7vw, 74px); line-height: .99; letter-spacing: -.055em; font-weight: 620; text-wrap: balance; }
+    h1 span { color: var(--signal); }
+    .hero-copy { max-width: 610px; margin: 0; color: #bcc3bd; font-size: clamp(17px, 1.7vw, 20px); line-height: 1.55; text-wrap: pretty; }
+    .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 35px; }
+    .button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 11px 17px; border-radius: 5px; border: 1px solid var(--line-strong); color: var(--text); font-weight: 620; font-size: 15px; transition: .18s ease; cursor: pointer; }
+    .button:hover { transform: translateY(-1px); border-color: #667068; }
+    .button.primary { background: var(--signal); border-color: var(--signal); color: #04130d; }
+    .button.primary:hover { background: #54eaaa; border-color: #54eaaa; }
+    .button:focus-visible, .nav-links a:focus-visible, .mode-button:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+    .hero-note { margin-top: 18px; color: var(--muted-2); font-size: 13px; }
+    .hero-note code { color: var(--muted); }
+
+    .proxy-demo { border: 1px solid var(--line-strong); border-radius: 8px; background: #090b0a; box-shadow: 0 30px 80px rgba(0,0,0,.42); overflow: hidden; }
+    .demo-top { height: 42px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .window-dots { display: flex; gap: 6px; }
+    .window-dots i { width: 7px; height: 7px; border-radius: 50%; background: #3b423d; }
+    .demo-label { color: var(--muted-2); font: 11px var(--mono); letter-spacing: .05em; }
+    .demo-body { padding: 22px; }
+    .route { display: grid; grid-template-columns: 1fr 34px 1.18fr 34px 1fr; align-items: center; gap: 6px; }
+    .node { min-height: 72px; padding: 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .node.gateway { border-color: rgba(46,229,157,.65); box-shadow: inset 0 0 0 1px rgba(46,229,157,.08); }
+    .node small { display: block; margin-bottom: 6px; color: var(--muted-2); font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+    .node strong { font-size: 13px; font-weight: 600; }
+    .arrow { color: var(--muted-2); text-align: center; font-family: var(--mono); }
+    .call-card { margin-top: 20px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+    .call-head { display: flex; justify-content: space-between; gap: 12px; padding: 11px 13px; border-bottom: 1px solid var(--line); background: var(--surface); font: 11px var(--mono); }
+    .method { color: #d4dad5; }
+    .request-id { color: var(--muted-2); }
+    .code-line { padding: 17px 13px; color: #c6cdc7; background: #080a09; font: 12px/1.7 var(--mono); overflow-x: auto; white-space: nowrap; }
+    .code-key { color: #9fa8ff; } .code-string { color: #9fe3c6; }
+    .decision { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .decision-item { padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .decision-item small { display: block; margin-bottom: 6px; color: var(--muted-2); font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+    .status { font: 12px var(--mono); color: var(--signal); }
+    .status.denied { color: var(--danger); }
+    .hash { display: block; color: var(--muted); font: 11px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mode-switch { display: flex; gap: 7px; margin-top: 13px; }
+    .mode-button { flex: 1; min-height: 38px; border: 1px solid var(--line); color: var(--muted); background: transparent; border-radius: 5px; font: 11px var(--mono); cursor: pointer; }
+    .mode-button.active { color: var(--signal); border-color: rgba(46,229,157,.5); background: var(--signal-wash); }
+    .mode-button.deny.active { color: var(--danger); border-color: rgba(255,118,111,.5); background: var(--danger-wash); }
+
+    .trust-strip { border-bottom: 1px solid var(--line); }
+    .trust-inner { min-height: 73px; display: flex; align-items: center; justify-content: space-between; gap: 24px; color: var(--muted); font-size: 13px; }
+    .trust-label { font-family: var(--mono); color: var(--muted-2); }
+    .trust-points { display: flex; gap: 28px; flex-wrap: wrap; }
+    .trust-points span::before { content: "✓"; margin-right: 8px; color: var(--signal); }
+
+    section { padding: 104px 0; border-bottom: 1px solid var(--line); }
+    .section-intro { max-width: 710px; margin-bottom: 56px; }
+    .kicker { color: var(--signal); font: 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; }
+    h2 { margin: 14px 0 17px; font-size: clamp(34px, 4.2vw, 54px); line-height: 1.06; letter-spacing: -.042em; font-weight: 610; text-wrap: balance; }
+    .section-intro p { margin: 0; color: var(--muted); font-size: 18px; max-width: 650px; }
+
+    .flow { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+    .flow-step { position: relative; min-height: 225px; padding: 25px 23px 24px; background: var(--surface); border-right: 1px solid var(--line); }
+    .flow-step:last-child { border-right: 0; }
+    .flow-num { color: var(--signal); font: 11px var(--mono); }
+    .flow-step h3 { margin: 55px 0 10px; font-size: 20px; letter-spacing: -.02em; }
+    .flow-step p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .flow-step:not(:last-child)::after { content: "→"; position: absolute; z-index: 2; right: -12px; top: 27px; width: 23px; height: 23px; display: grid; place-items: center; background: var(--bg); color: var(--muted-2); font: 12px var(--mono); border: 1px solid var(--line); border-radius: 50%; }
+
+    .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .compare-panel { padding: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+    .compare-panel.with { border-color: rgba(46,229,157,.48); background: linear-gradient(180deg, rgba(46,229,157,.045), transparent 45%), var(--surface); }
+    .compare-label { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+    .compare-label i { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+    .with .compare-label { color: var(--signal-soft); }
+    .with .compare-label i { background: var(--signal); box-shadow: 0 0 8px rgba(46,229,157,.5); }
+    .compare-panel h3 { margin: 24px 0 18px; max-width: 430px; font-size: 28px; line-height: 1.15; letter-spacing: -.035em; }
+    .compare-panel ul { margin: 0; padding: 0; list-style: none; }
+    .compare-panel li { display: flex; gap: 11px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    .compare-panel li::before { content: "—"; color: var(--muted-2); font-family: var(--mono); }
+    .with li::before { content: "✓"; color: var(--signal); }
+
+    .proof-grid { display: grid; grid-template-columns: .78fr 1.22fr; gap: 72px; align-items: start; }
+    .proof-copy { position: sticky; top: 115px; }
+    .proof-copy h2 { font-size: clamp(34px, 4vw, 50px); }
+    .proof-copy p { color: var(--muted); font-size: 17px; }
+    .proof-list { margin-top: 28px; }
+    .proof-list div { padding: 14px 0; border-top: 1px solid var(--line); }
+    .proof-list strong { display: block; margin-bottom: 3px; font-size: 14px; }
+    .proof-list span { color: var(--muted); font-size: 13px; }
+    .terminal { border: 1px solid var(--line-strong); border-radius: 8px; background: #080a09; overflow: hidden; }
+    .terminal-bar { height: 43px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .terminal-bar span { color: var(--muted-2); font: 11px var(--mono); }
+    .copy-button { min-height: 30px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--muted); font: 10px var(--mono); cursor: pointer; }
+    .copy-button:hover { color: var(--signal); border-color: rgba(46,229,157,.5); }
+    .terminal pre { margin: 0; padding: 24px; overflow-x: auto; color: #cbd1cc; font: 12px/1.85 var(--mono); }
+    .prompt { color: var(--signal); } .comment { color: #68716a; } .value { color: #9fe3c6; } .deny-text { color: var(--danger); }
+    .verify-line { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--line); color: var(--signal-soft); background: var(--signal-wash); font: 11px var(--mono); }
+    .verify-line::before { content: "✓"; color: var(--signal); }
+
+    .audiences { display: grid; grid-template-columns: 1fr 1.4fr; gap: 80px; }
+    .audience-heading h2 { margin-top: 14px; }
+    .audience-list { border-top: 1px solid var(--line-strong); }
+    .audience-row { display: grid; grid-template-columns: 130px 1fr; gap: 28px; padding: 28px 0; border-bottom: 1px solid var(--line); }
+    .audience-row small { color: var(--signal); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+    .audience-row h3 { margin: 0 0 7px; font-size: 20px; letter-spacing: -.02em; }
+    .audience-row p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .open-core { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; padding: 42px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+    .open-core h2 { margin: 10px 0 14px; font-size: 39px; }
+    .open-core p { margin: 0; color: var(--muted); }
+    .included { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .included span { padding: 12px; border: 1px solid var(--line); border-radius: 5px; color: #c3cac4; font: 12px var(--mono); }
+    .included span::before { content: "+"; margin-right: 9px; color: var(--signal); }
+
+    .final-cta { padding: 110px 0 120px; text-align: center; border-bottom: 0; }
+    .final-cta h2 { max-width: 830px; margin: 14px auto 20px; font-size: clamp(42px, 6vw, 70px); }
+    .final-cta p { max-width: 650px; margin: 0 auto 31px; color: var(--muted); font-size: 18px; }
+    .final-cta .hero-actions { justify-content: center; margin-top: 0; }
+
+    footer { padding: 27px 0; border-top: 1px solid var(--line); color: var(--muted-2); font-size: 12px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 20px; }
+    .footer-inner a:hover { color: var(--text); }
+
+    @media (max-width: 980px) {
+      .hero { padding-top: 74px; }
+      .hero-grid, .proof-grid, .audiences { grid-template-columns: 1fr; gap: 50px; }
+      .proxy-demo { max-width: 680px; }
+      .proof-copy { position: static; }
+      .flow { grid-template-columns: 1fr 1fr; }
+      .flow-step:nth-child(2) { border-right: 0; }
+      .flow-step:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .flow-step:nth-child(2)::after { display: none; }
+      .open-core { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .container { width: min(calc(100% - 28px), var(--max)); }
+      .menu-button { display: grid; place-items: center; }
+      .nav-links { display: none; position: absolute; left: 0; right: 0; top: 68px; padding: 16px 20px 22px; flex-direction: column; align-items: stretch; gap: 4px; background: #090b0a; border-bottom: 1px solid var(--line-strong); }
+      .nav-links.open { display: flex; }
+      .nav-links a { padding: 11px; min-height: 44px; }
+      .hero { padding: 65px 0 68px; }
+      h1 { font-size: clamp(44px, 14vw, 62px); }
+      section { padding: 76px 0; }
+      .route { grid-template-columns: 1fr; }
+      .route .arrow { transform: rotate(90deg); }
+      .decision, .comparison, .included { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-step { border-right: 0; border-bottom: 1px solid var(--line); min-height: auto; }
+      .flow-step:last-child { border-bottom: 0; }
+      .flow-step h3 { margin-top: 28px; }
+      .flow-step::after { display: none !important; }
+      .trust-inner { align-items: flex-start; flex-direction: column; padding: 20px 0; }
+      .trust-points { gap: 10px 20px; }
+      .open-core { padding: 27px 22px; }
+      .audience-row { grid-template-columns: 1fr; gap: 10px; }
+      .footer-inner { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="nav-wrap">
+    <nav class="container" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Ledgergate home">
+        <span class="brand-mark" aria-hidden="true">LG</span>
+        <span>ledgergate</span>
+      </a>
+      <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <div class="nav-links">
+        <a href="#how">How it works</a>
+        <a href="#policy">Policy enforcement</a>
+        <a href="#proof">Audit trail</a>
+        <a href="#article12">Article 12</a>
+        <a href="../README.md">Docs</a>
+        <a class="nav-cta" href="#quickstart">Run it locally →</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">Open-source governance for MCP agents</div>
+          <h1>Enforce MCP policy. <span>Prove every governed call.</span></h1>
+          <p class="hero-copy">Ledgergate sits between AI agents and MCP servers. It evaluates policy before forwarding, then binds the rule and policy version to a signed, hash-chained record you can export and verify offline.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#quickstart">Launch with Docker Compose <span aria-hidden="true">→</span></a>
+            <a class="button" href="#policy">See how enforcement works</a>
+          </div>
+          <p class="hero-note">MCP stdio proxy · OPA and Cedar decisions · Cross-server correlation · Signed hash-chained ledger</p>
+        </div>
+
+        <div class="proxy-demo" aria-label="Interactive MCP proxy example">
+          <div class="demo-top">
+            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="demo-label">LIVE REQUEST PATH</span>
+          </div>
+          <div class="demo-body">
+            <div class="route">
+              <div class="node"><small>01 · Client</small><strong>AI agent</strong></div>
+              <div class="arrow">→</div>
+              <div class="node gateway"><small>02 · Control point</small><strong>Ledgergate proxy</strong></div>
+              <div class="arrow">→</div>
+              <div class="node"><small>03 · Server</small><strong>MCP tools</strong></div>
+            </div>
+            <div class="call-card">
+              <div class="call-head"><span class="method">tools/call</span><span class="request-id">id: 184</span></div>
+              <div class="code-line">{ <span class="code-key">"name"</span>: <span class="code-string" id="tool-name">"send_email"</span>, <span class="code-key">"to"</span>: <span class="code-string">"customer@acme.com"</span> }</div>
+            </div>
+            <div class="decision">
+              <div class="decision-item"><small>Policy decision</small><span class="status" id="decision-status">ALLOW · rule email-small</span></div>
+              <div class="decision-item"><small>Signed ledger</small><span class="hash" id="ledger-status">#0184 · 7e9a…c412</span></div>
+            </div>
+            <div class="mode-switch" aria-label="Switch example outcome">
+              <button class="mode-button active" type="button" data-mode="allow">Allowed call</button>
+              <button class="mode-button deny" type="button" data-mode="deny">Blocked call</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="trust-strip">
+      <div class="container trust-inner">
+        <span class="trust-label">ONE CONTROL POINT FOR THE GOVERNED TOOL PATH</span>
+        <div class="trust-points"><span>OPA + Cedar policy</span><span>Cross-server trace IDs</span><span>Offline-verifiable ledger</span></div>
+      </div>
+    </div>
+
+    <section id="how">
+      <div class="container">
+        <div class="section-intro">
+          <span class="kicker">Cross-server correlation</span>
+          <h2>One agent task. Every MCP server. One verifiable trace.</h2>
+          <p>Propagate one trace ID in MCP <code>_meta</code> and Ledgergate signs it at every tool hop, so a multi-step workflow no longer fragments into unrelated server logs.</p>
+        </div>
+        <div class="flow">
+          <article class="flow-step"><span class="flow-num">01 / TASK START</span><h3>Agent begins research</h3><p>Ledgergate preserves a client-provided trace ID—or creates one for this call—in standard MCP <code>_meta</code>.</p></article>
+          <article class="flow-step"><span class="flow-num">02 / SEARCH-MCP</span><h3>Find source material</h3><p>Policy permits the research call. The server identity and decision join the signed task trace.</p></article>
+          <article class="flow-step"><span class="flow-num">03 / FILESYSTEM-MCP</span><h3>Read the workspace</h3><p>The same trace continues through a second MCP server with arguments and results cryptographically hashed.</p></article>
+          <article class="flow-step"><span class="flow-num">04 / EMAIL-MCP</span><h3>Block external send</h3><p>OPA or Cedar denies the final action before execution. The attempted action still becomes evidence.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="policy">
+      <div class="container">
+        <div class="section-intro">
+          <span class="kicker">MCP policy gate</span>
+          <h2>Enforce policy before the tool runs.</h2>
+          <p>Logs tell you that an agent called a tool. Ledgergate decides whether a call routed through its proxy is allowed to proceed—and records the decision beside the attempted action.</p>
+        </div>
+        <div class="comparison">
+          <article class="compare-panel">
+            <span class="compare-label"><i></i>Post-hoc monitoring</span>
+            <h3>Actions execute before review.</h3>
+            <ul><li>Policy is scattered across prompts and server code</li><li>Each MCP server records different context</li><li>Operators reconstruct multi-tool sequences afterward</li><li>Ordinary logs can be rewritten without detection</li></ul>
+          </article>
+          <article class="compare-panel with">
+            <span class="compare-label"><i></i>Runtime governance</span>
+            <h3>One gate before execution.</h3>
+            <ul><li>OPA, Cedar, or built-in policy decides before forwarding</li><li>Denied calls stop at the governed MCP boundary</li><li>Policy reasons and rule IDs join the signed event</li><li>Keep policy outside agent prompts and MCP servers</li></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="proof">
+      <div class="container proof-grid">
+        <div class="proof-copy">
+          <span class="kicker">Verifiable evidence layer</span>
+          <h2>A flight recorder you can verify independently.</h2>
+          <p>Ledgergate stores a cryptographic fingerprint of each call—not the raw prompt, secret, or customer payload. Put the log on object-lock storage when you also need immutability.</p>
+          <div class="proof-list">
+            <div><strong>Hash-chained entries</strong><span>Changing one past event breaks everything after it.</span></div>
+            <div><strong>Policy-version attestation</strong><span>The matched rule and policy hash or revision are part of the signed event.</span></div>
+            <div><strong>Portable evidence bundles</strong><span>Export one trace with matching local policy snapshots and verify it offline with a pinned public-key fingerprint.</span></div>
+            <div><strong>Ed25519 signatures</strong><span>History cannot be re-signed without the private key.</span></div>
+            <div><strong>Public-key verification</strong><span>Auditors verify integrity without write access.</span></div>
+          </div>
+        </div>
+        <div class="terminal" id="quickstart">
+          <div class="terminal-bar"><span>quickstart.sh</span><button class="copy-button" type="button" data-copy="docker compose up --build">COPY COMMAND</button></div>
+          <pre><span class="comment"># Start the signed demo ledger + live dashboard</span>
+<span class="prompt">$</span> docker compose up --build
+→ dashboard    <span class="value">http://localhost:8787</span>
+→ integrity    <span class="value">chain verified</span>
+
+<span class="comment"># Put Ledgergate in front of any stdio MCP server</span>
+<span class="prompt">$</span> ledgergate-mcp --policy-backend cedar \
+    --policy policies/policy.example.cedar \
+    --server-id filesystem-mcp -- \
+    npx -y @modelcontextprotocol/server-filesystem /safe/root
+
+<span class="comment"># The client sends a normal MCP request</span>
+→ tools/call  <span class="value">read_file</span>  { "path": "/safe/root/report.csv" }
+← policy      <span class="value">ALLOW</span>      matched "allow-read-root"
+← ledger      <span class="value">SIGNED</span>     seq=184 prev=ec9a…2f11
+
+<span class="comment"># A destructive call never reaches the server</span>
+→ tools/call  <span class="deny-text">delete_database</span>  { "name": "prod" }
+← policy      <span class="deny-text">DENY</span>             matched "block-destructive"
+← ledger      <span class="value">SIGNED</span>           seq=185 prev=7e9a…c412
+
+<span class="comment"># Verify using only the public key</span>
+<span class="prompt">$</span> ledgergate-verify .ledgergate/audit.jsonl \
+    .ledgergate/public_key.pem</pre>
+          <div class="verify-line">OK · 186 entries verified · chain + signatures intact</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="teams">
+      <div class="container audiences">
+        <div class="audience-heading"><span class="kicker">Who needs it now</span><h2>For teams whose agents can do more than answer.</h2></div>
+        <div class="audience-list">
+          <article class="audience-row"><small>Agent teams</small><div><h3>Ship tool-using agents with a safety boundary.</h3><p>Add policy and a correlated record of the governed tool path without wrapping every tool handler yourself.</p></div></article>
+          <article class="audience-row"><small>Security</small><div><h3>See attempted actions, not just successful ones.</h3><p>Denied calls are evidence too. Track the exact actor, tool, policy decision, and cryptographic chain.</p></div></article>
+          <article class="audience-row"><small>Governance</small><div><h3>Produce evidence a third party can verify.</h3><p>Support Article 12, SOC 2, and ISO 42001 logging work with a portable, independently verifiable JSONL trail.</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="article12">
+      <div class="container">
+        <div class="open-core">
+          <div><span class="kicker">EU AI Act logging support</span><h2>Build the event record Article 12 expects.</h2><p>Article 12 requires high-risk AI systems to technically allow automatic event recording over the system lifetime. Ledgergate records governed MCP requests, policy decisions, and outcomes for later review.</p></div>
+          <div class="included"><span>Automatic logs for routed MCP activity</span><span>Requests, decisions, and outcomes</span><span>Signed hash chains add tamper evidence</span><span>Retention stays deployment-specific</span><span>System classification stays deployment-specific</span><span>Logging alone does not create compliance</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="open-core">
+          <div><span class="kicker">Open-core by design</span><h2>Open-source infrastructure for the agent runtime.</h2><p>A policy gate and evidence layer should be inspectable. Run the proxy locally, review the enforcement path, keep rules in OPA or Cedar, and verify how every ledger entry is produced.</p></div>
+          <div class="included"><span>MCP stdio proxy</span><span>OPA + Cedar adapters</span><span>Signed policy references</span><span>Cross-server trace IDs</span><span>Signed JSONL ledger</span><span>Portable trace bundles</span><span>FastAPI audit API</span><span>Live dashboard</span><span>Offline verifier</span><span>Docker Compose</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="container">
+        <span class="kicker">Start with one governed workflow</span>
+        <h2>Put governance in the path of the next tool call.</h2>
+        <p>Add Ledgergate between your agent and MCP server to enforce configured policy and create a verifiable record of activity routed through the proxy.</p>
+        <div class="hero-actions"><a class="button primary" href="../README.md">Open the five-minute quickstart →</a><button class="button copy-button" type="button" data-copy="docker compose up -d --build">Copy Compose command</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner"><span>ledgergate · tamper-evident control for MCP</span><span><a href="../README.md">Documentation</a> · Apache-2.0 intended</span></div>
+  </footer>
+
+  <script>
+    const menuButton = document.querySelector('.menu-button');
+    const navLinks = document.querySelector('.nav-links');
+    menuButton.addEventListener('click', () => {
+      const isOpen = navLinks.classList.toggle('open');
+      menuButton.setAttribute('aria-expanded', String(isOpen));
+      menuButton.textContent = isOpen ? '×' : '☰';
+    });
+    navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      navLinks.classList.remove('open');
+      menuButton.setAttribute('aria-expanded', 'false');
+      menuButton.textContent = '☰';
+    }));
+
+    const modeButtons = document.querySelectorAll('.mode-button');
+    const decisionStatus = document.getElementById('decision-status');
+    const ledgerStatus = document.getElementById('ledger-status');
+    const toolName = document.getElementById('tool-name');
+    modeButtons.forEach(button => button.addEventListener('click', () => {
+      modeButtons.forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      const denied = button.dataset.mode === 'deny';
+      toolName.textContent = denied ? '"delete_database"' : '"send_email"';
+      decisionStatus.textContent = denied ? 'DENY · rule block-destructive' : 'ALLOW · rule email-small';
+      decisionStatus.classList.toggle('denied', denied);
+      ledgerStatus.textContent = denied ? '#0185 · 2bc1…f093 · not executed' : '#0184 · 7e9a…c412';
+    }));
+
+    document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
+      const original = button.textContent;
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        button.textContent = 'COPIED';
+      } catch (_) {
+        button.textContent = 'SELECT COMMAND';
+      }
+      window.setTimeout(() => { button.textContent = original; }, 1600);
+    }));
+  </script>
+</body>
+</html>

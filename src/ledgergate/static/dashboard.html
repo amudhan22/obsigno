@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ledgergate · Agent activity</title>
+  <style>
+    :root { --bg:#070908; --panel:#0e110f; --panel2:#121613; --line:#293029; --ink:#edf2ee; --muted:#8f9b92; --green:#31e6a0; --red:#ff746d; --amber:#f2c14e; --mono:"SFMono-Regular",Consolas,monospace; --sans:Inter,system-ui,sans-serif; }
+    * { box-sizing:border-box; } body { margin:0; min-height:100vh; color:var(--ink); background:var(--bg); font-family:var(--sans); }
+    button,input,select { font:inherit; } .shell { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+    aside { padding:24px 18px; border-right:1px solid var(--line); background:#090b0a; }
+    .brand { display:flex; gap:10px; align-items:center; font-weight:700; letter-spacing:-.02em; }
+    .mark { width:27px; height:27px; display:grid; place-items:center; border:1px solid var(--green); border-radius:5px; color:var(--green); font:11px var(--mono); }
+    .side-label { margin:38px 8px 10px; color:#657068; font:10px var(--mono); letter-spacing:.11em; text-transform:uppercase; }
+    .side-item { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; color:var(--muted); border-radius:5px; font-size:13px; }
+    .side-item.active { color:var(--ink); background:var(--panel2); border:1px solid var(--line); }
+    .side-item i { width:7px; height:7px; border-radius:50%; background:var(--green); }
+    main { min-width:0; } header { min-height:70px; padding:0 30px; display:flex; align-items:center; justify-content:space-between; gap:20px; border-bottom:1px solid var(--line); }
+    .title h1 { margin:0; font-size:18px; letter-spacing:-.02em; } .title span { color:var(--muted); font-size:12px; }
+    .integrity { display:flex; gap:9px; align-items:center; color:var(--green); font:11px var(--mono); } .integrity i { width:8px; height:8px; border-radius:50%; background:currentColor; box-shadow:0 0 10px currentColor; }
+    .integrity.bad { color:var(--red); } .content { padding:28px 30px 44px; }
+    .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
+    .metric { min-height:112px; padding:18px; border:1px solid var(--line); border-radius:7px; background:var(--panel); }
+    .metric label { display:block; color:var(--muted); font:10px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+    .metric strong { display:block; margin-top:16px; font-size:28px; font-weight:580; letter-spacing:-.04em; } .metric small { color:#68726a; font-size:11px; }
+    .workspace { display:grid; grid-template-columns:1.45fr .75fr; gap:14px; }
+    .panel { border:1px solid var(--line); border-radius:7px; background:var(--panel); overflow:hidden; }
+    .panel-head { min-height:55px; padding:0 17px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); }
+    .panel-head h2 { margin:0; font-size:14px; } .filters { display:flex; gap:7px; }
+    select { height:32px; padding:0 28px 0 9px; color:var(--muted); background:#0a0d0b; border:1px solid var(--line); border-radius:4px; font-size:11px; }
+    .table-wrap { overflow:auto; max-height:640px; } table { width:100%; border-collapse:collapse; font-size:12px; }
+    th { position:sticky; top:0; z-index:1; padding:10px 13px; color:#69736c; background:#0b0e0c; text-align:left; font:9px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+    td { padding:13px; border-top:1px solid #202620; vertical-align:top; } tr:hover td { background:#111512; }
+    .tool { font-weight:650; } .sub { display:block; margin-top:3px; color:#6f7971; font:10px var(--mono); }
+    .pill { display:inline-flex; padding:3px 6px; border-radius:4px; color:var(--green); background:rgba(49,230,160,.08); border:1px solid rgba(49,230,160,.26); font:9px var(--mono); text-transform:uppercase; }
+    .pill.deny { color:var(--red); background:rgba(255,116,109,.08); border-color:rgba(255,116,109,.3); }
+    .trace-list { padding:7px 14px 14px; } .trace { padding:14px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
+    .trace:last-child { border-bottom:0; } .trace-top { display:flex; justify-content:space-between; gap:8px; }
+    .trace-id { overflow:hidden; color:#c8d0ca; text-overflow:ellipsis; white-space:nowrap; font:10px var(--mono); }
+    .trace-count { color:var(--muted); font:10px var(--mono); white-space:nowrap; } .trace-meta { margin-top:7px; color:#6f7971; font-size:11px; }
+    .evidence-link { color:var(--green); font:9px var(--mono); text-decoration:none; text-transform:uppercase; }
+    .evidence-link:hover { text-decoration:underline; }
+    .trace:hover .trace-id { color:var(--green); } .empty { padding:48px 20px; color:var(--muted); text-align:center; font-size:12px; }
+    .refresh { width:32px; height:32px; color:var(--muted); background:transparent; border:1px solid var(--line); border-radius:4px; cursor:pointer; }
+    .refresh:hover { color:var(--green); border-color:rgba(49,230,160,.4); }
+    @media(max-width:1000px){.shell{grid-template-columns:1fr} aside{display:none}.metrics{grid-template-columns:1fr 1fr}.workspace{grid-template-columns:1fr}.content{padding:20px}}
+    @media(max-width:560px){header{padding:0 16px}.metrics{grid-template-columns:1fr}.content{padding:14px}.filters{display:none}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside><div class="brand"><span class="mark">LG</span>ledgergate</div><div class="side-label">Monitor</div><div class="side-item active"><i></i>Agent activity</div><div class="side-item">Correlated traces</div><div class="side-item">Policy decisions</div><div class="side-label">Evidence</div><div class="side-item">Chain verification</div><div class="side-item">Public key</div></aside>
+    <main>
+      <header><div class="title"><h1>Agent activity</h1><span>Signed MCP tool-call evidence</span></div><div class="integrity" id="integrity"><i></i><span>Checking chain…</span></div></header>
+      <div class="content">
+        <div class="metrics">
+          <div class="metric"><label>Signed events</label><strong id="event-count">—</strong><small>in current ledger</small></div>
+          <div class="metric"><label>Agent traces</label><strong id="trace-count">—</strong><small>cross-server tasks</small></div>
+          <div class="metric"><label>Policy denies</label><strong id="deny-count">—</strong><small>blocked before execution</small></div>
+          <div class="metric"><label>MCP servers</label><strong id="server-count">—</strong><small>in signed traces</small></div>
+        </div>
+        <div class="workspace">
+          <section class="panel"><div class="panel-head"><h2>Latest tool calls</h2><div class="filters"><select id="decision-filter"><option value="">All decisions</option><option value="allow">Allowed</option><option value="deny">Denied</option></select><button class="refresh" id="refresh" aria-label="Refresh">↻</button></div></div><div class="table-wrap"><table><thead><tr><th>Event</th><th>Agent / Server</th><th>Decision</th><th>Trace</th></tr></thead><tbody id="events"><tr><td colspan="4" class="empty">Waiting for signed agent activity…</td></tr></tbody></table></div></section>
+          <section class="panel"><div class="panel-head"><h2>Correlated traces</h2><span class="sub">one task · many servers</span></div><div class="trace-list" id="traces"><div class="empty">No correlated traces yet.</div></div></section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const short = value => value && value.length > 16 ? `${value.slice(0,8)}…${value.slice(-6)}` : (value || 'legacy');
+    const stamp = value => value ? new Date(value).toLocaleString() : 'unknown time';
+    async function load() {
+      const decision = document.getElementById('decision-filter').value;
+      const [health, eventsData, tracesData] = await Promise.all([
+        fetch('/api/health').then(r => r.json()),
+        fetch(`/api/events?limit=250${decision ? `&decision=${decision}` : ''}`).then(r => r.json()),
+        fetch('/api/traces?limit=100').then(r => r.json())
+      ]);
+      const integrity = document.getElementById('integrity');
+      integrity.classList.toggle('bad', health.integrity !== 'verified');
+      integrity.querySelector('span').textContent = health.integrity === 'verified' ? `Chain verified · ${health.checked} events` : `Integrity ${health.integrity}`;
+      document.getElementById('event-count').textContent = health.entries;
+      document.getElementById('trace-count').textContent = tracesData.traces.length;
+      document.getElementById('deny-count').textContent = tracesData.traces.reduce((n,t) => n + t.denied, 0);
+      document.getElementById('server-count').textContent = new Set(tracesData.traces.flatMap(t => t.servers)).size;
+      document.getElementById('events').innerHTML = eventsData.events.length ? eventsData.events.map(e => `<tr><td><span class="tool">${esc(e.tool)}</span><span class="sub">#${esc(e.seq)} · ${esc(stamp(e.ts))}</span></td><td>${esc(e.actor)}<span class="sub">${esc(e.server_id || 'legacy')}</span></td><td><span class="pill ${e.decision === 'deny' ? 'deny' : ''}">${esc(e.decision)}</span><span class="sub">${esc(e.reason)}</span></td><td><span class="trace-id">${esc(short(e.trace_id))}</span><span class="sub">${esc(short(e.entry_hash))}</span></td></tr>`).join('') : '<tr><td colspan="4" class="empty">No matching events.</td></tr>';
+      document.getElementById('traces').innerHTML = tracesData.traces.length ? tracesData.traces.map(t => `<div class="trace" data-trace="${esc(t.trace_id)}"><div class="trace-top"><span class="trace-id">${esc(short(t.trace_id))}</span><span class="trace-count">${t.events} events</span></div><div class="trace-meta">${esc(t.servers.join(' → '))}${t.denied ? ` · ${t.denied} denied` : ''} · <a class="evidence-link" href="/api/traces/${encodeURIComponent(t.trace_id)}/evidence" download="ledgergate-${esc(t.trace_id)}.json" onclick="event.stopPropagation()">export evidence</a></div></div>`).join('') : '<div class="empty">No correlated traces yet.</div>';
+      document.querySelectorAll('.trace').forEach(row => row.addEventListener('click', async () => {
+        const data = await fetch(`/api/events?trace_id=${encodeURIComponent(row.dataset.trace)}&limit=250`).then(r => r.json());
+        document.getElementById('events').innerHTML = data.events.map(e => `<tr><td><span class="tool">${esc(e.tool)}</span><span class="sub">#${esc(e.seq)} · ${esc(stamp(e.ts))}</span></td><td>${esc(e.actor)}<span class="sub">${esc(e.server_id || 'legacy')}</span></td><td><span class="pill ${e.decision === 'deny' ? 'deny' : ''}">${esc(e.decision)}</span><span class="sub">${esc(e.reason)}</span></td><td><span class="trace-id">${esc(short(e.trace_id))}</span><span class="sub">${esc(short(e.entry_hash))}</span></td></tr>`).join('');
+      }));
+    }
+    document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('decision-filter').addEventListener('change', load);
+    load().catch(console.error); setInterval(() => load().catch(console.error), 3000);
+  </script>
+</body>
+</html>

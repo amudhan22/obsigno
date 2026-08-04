@@ -1,0 +1,53 @@
+services:
+  seed:
+    build: .
+    command:
+      - ledgergate-demo-data
+      - --ledger
+      - /data/audit.jsonl
+      - --private-key
+      - /data/private_key.pem
+      - --public-key
+      - /data/public_key.pem
+    volumes:
+      - ledgergate-data:/data
+    restart: "no"
+
+  dashboard:
+    build: .
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    ports:
+      - "8787:8787"
+    volumes:
+      - ledgergate-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/api/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  opa:
+    profiles: ["opa"]
+    image: openpolicyagent/opa:1.19.0-static
+    command:
+      - run
+      - --server
+      - --addr=0.0.0.0:8181
+      - --log-format=json
+      - /policies/ledgergate.rego
+    ports:
+      - "127.0.0.1:8181:8181"
+    volumes:
+      - ./policies:/policies:ro
+    restart: unless-stopped
+
+volumes:
+  ledgergate-data:
