@@ -35,7 +35,7 @@ def load_policy(
     backend: str = "builtin",
     opa_url: str | None = None,
 ):
-    """Load the built-in JSON engine or a native Cedar/OPA backend."""
+    """Load built-in JSON/YAML rules or a native Cedar/OPA backend."""
     if backend == "cedar":
         if path is None:
             raise ValueError("--policy is required for the Cedar backend")
@@ -63,8 +63,16 @@ def load_policy(
             policy_ref="builtin:audit-only",
         )
 
-    policy_bytes = Path(path).read_bytes()
-    data = json.loads(policy_bytes.decode("utf-8"))
+    policy_path = Path(path)
+    policy_bytes = policy_path.read_bytes()
+    if policy_path.suffix.lower() in {".yaml", ".yml"}:
+        import yaml
+
+        data = yaml.safe_load(policy_bytes) or {}
+    else:
+        data = json.loads(policy_bytes.decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("policy document must be an object")
     policy_ref = "sha256:" + hashlib.sha256(policy_bytes).hexdigest()
     rules = []
     for raw in data.get("rules", []):
@@ -267,7 +275,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ledger", default=".ledgergate/audit.jsonl")
     parser.add_argument("--private-key", default=".ledgergate/private_key.pem")
     parser.add_argument("--public-key", default=".ledgergate/public_key.pem")
-    parser.add_argument("--policy", help="JSON or Cedar policy file")
+    parser.add_argument("--policy", help="JSON, YAML, or Cedar policy file")
     parser.add_argument(
         "--policy-backend",
         choices=("builtin", "cedar", "opa"),

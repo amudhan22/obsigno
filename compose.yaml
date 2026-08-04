@@ -1,22 +1,25 @@
 services:
-  seed:
+  proxy:
     build: .
     command:
-      - ledgergate-demo-data
+      - ledgergate-demo-proxy
       - --ledger
       - /data/audit.jsonl
       - --private-key
       - /data/private_key.pem
       - --public-key
       - /data/public_key.pem
+      - --policy
+      - /config/demo.policy.yaml
     volumes:
       - ledgergate-data:/data
+      - ./policies/demo.policy.yaml:/config/demo.policy.yaml:ro
     restart: "no"
 
   dashboard:
     build: .
     depends_on:
-      seed:
+      proxy:
         condition: service_completed_successfully
     ports:
       - "8787:8787"

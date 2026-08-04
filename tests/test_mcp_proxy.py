@@ -30,11 +30,13 @@ def run_proxy(
     messages: list[dict],
     rules: list[dict],
     proxy_args: list[str] | None = None,
+    policy_text: str | None = None,
+    policy_suffix: str = ".json",
 ):
     server = tmp_path / "fake_server.py"
     server.write_text(FAKE_SERVER, encoding="utf-8")
-    policy = tmp_path / "policy.json"
-    policy.write_text(json.dumps({"rules": rules}), encoding="utf-8")
+    policy = tmp_path / f"policy{policy_suffix}"
+    policy.write_text(policy_text or json.dumps({"rules": rules}), encoding="utf-8")
     ledger = tmp_path / "audit.jsonl"
     private_key = tmp_path / "signing.pem"
     public_key = tmp_path / "public.pem"
@@ -183,4 +185,38 @@ def test_trace_id_is_forwarded_and_signed_with_server_identity(tmp_path):
     entries = [json.loads(line) for line in ledger_path.read_text().splitlines()]
     assert entries[0]["trace_id"] == "trace-agent-task-42"
     assert entries[0]["server_id"] == "calculator-mcp"
+    assert verify_entries(entries, load_public_key(str(public_key_path))).ok
+
+
+def test_yaml_policy_file_enforces_rules_and_is_bound_to_signed_event(tmp_path):
+    policy_text = """\
+default_reason: denied by default
+rules:
+  - id: allow-add
+    effect: allow
+    tool: add
+    reason: approved by YAML policy
+"""
+    request = {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "tools/call",
+        "params": {"name": "add", "arguments": {"a": 4, "b": 5}},
+    }
+
+    completed, responses, ledger_path, public_key_path = run_proxy(
+        tmp_path,
+        [request],
+        [],
+        policy_text=policy_text,
+        policy_suffix=".yaml",
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert responses[0]["result"]["content"][0]["text"] == "9"
+    entries = [json.loads(line) for line in ledger_path.read_text().splitlines()]
+    assert entries[0]["rule_id"] == "allow-add"
+    assert entries[0]["policy_ref"] == "sha256:" + hashlib.sha256(
+        (tmp_path / "policy.yaml").read_bytes()
+    ).hexdigest()
     assert verify_entries(entries, load_public_key(str(public_key_path))).ok

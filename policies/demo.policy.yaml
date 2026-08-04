@@ -1,0 +1,15 @@
+default_reason: no matching allow rule (default deny)
+rules:
+  - id: block-destructive
+    effect: deny
+    tool: delete_database
+    reason: destructive database operations are blocked
+  - id: require-email-approval
+    effect: deny
+    actor: agent://researcher
+    tool: send_email
+    reason: external email requires human approval
+  - id: allow-demo
+    effect: allow
+    tool: "*"
+    reason: permitted by the demo policy

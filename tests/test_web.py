@@ -91,3 +91,5 @@ def test_dashboard_is_served_as_product_ui(tmp_path):
     assert "/api/events" in response.text
     assert "export evidence" in response.text
     assert "/evidence" in response.text
+    assert "Verify chain" in response.text
+    assert "/api/verify" in response.text

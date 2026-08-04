@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 authors = [{ name = "ledgergate contributors" }]
-dependencies = ["cryptography>=42", "portalocker>=3.2,<4"]
+dependencies = ["cryptography>=42", "portalocker>=3.2,<4", "PyYAML>=6,<7"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "License :: OSI Approved :: Apache Software License",
@@ -31,6 +31,7 @@ ledgergate-verify = "ledgergate.verify:_cli"
 ledgergate-evidence = "ledgergate.evidence:main"
 ledgergate-dashboard = "ledgergate.web:main"
 ledgergate-demo-data = "ledgergate.demo_data:main"
+ledgergate-demo-proxy = "ledgergate.demo_proxy:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ledgergate"]

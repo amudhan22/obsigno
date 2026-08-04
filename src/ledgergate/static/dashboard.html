@@ -17,8 +17,10 @@
     .side-item i { width:7px; height:7px; border-radius:50%; background:var(--green); }
     main { min-width:0; } header { min-height:70px; padding:0 30px; display:flex; align-items:center; justify-content:space-between; gap:20px; border-bottom:1px solid var(--line); }
     .title h1 { margin:0; font-size:18px; letter-spacing:-.02em; } .title span { color:var(--muted); font-size:12px; }
-    .integrity { display:flex; gap:9px; align-items:center; color:var(--green); font:11px var(--mono); } .integrity i { width:8px; height:8px; border-radius:50%; background:currentColor; box-shadow:0 0 10px currentColor; }
+    .header-actions { display:flex; gap:12px; align-items:center; } .integrity { display:flex; gap:9px; align-items:center; color:var(--green); font:11px var(--mono); } .integrity i { width:8px; height:8px; border-radius:50%; background:currentColor; box-shadow:0 0 10px currentColor; }
     .integrity.bad { color:var(--red); } .content { padding:28px 30px 44px; }
+    .verify { height:32px; padding:0 11px; color:var(--green); background:rgba(49,230,160,.06); border:1px solid rgba(49,230,160,.32); border-radius:4px; cursor:pointer; font:10px var(--mono); text-transform:uppercase; }
+    .verify:hover { background:rgba(49,230,160,.12); } .verify:disabled { color:var(--muted); border-color:var(--line); cursor:wait; }
     .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
     .metric { min-height:112px; padding:18px; border:1px solid var(--line); border-radius:7px; background:var(--panel); }
     .metric label { display:block; color:var(--muted); font:10px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
@@ -51,7 +53,7 @@
   <div class="shell">
     <aside><div class="brand"><span class="mark">LG</span>ledgergate</div><div class="side-label">Monitor</div><div class="side-item active"><i></i>Agent activity</div><div class="side-item">Correlated traces</div><div class="side-item">Policy decisions</div><div class="side-label">Evidence</div><div class="side-item">Chain verification</div><div class="side-item">Public key</div></aside>
     <main>
-      <header><div class="title"><h1>Agent activity</h1><span>Signed MCP tool-call evidence</span></div><div class="integrity" id="integrity"><i></i><span>Checking chain…</span></div></header>
+      <header><div class="title"><h1>Agent activity</h1><span>Signed MCP tool-call evidence</span></div><div class="header-actions"><button class="verify" id="verify">Verify chain</button><div class="integrity" id="integrity"><i></i><span>Checking chain…</span></div></div></header>
       <div class="content">
         <div class="metrics">
           <div class="metric"><label>Signed events</label><strong id="event-count">—</strong><small>in current ledger</small></div>
@@ -91,7 +93,22 @@
         document.getElementById('events').innerHTML = data.events.map(e => `<tr><td><span class="tool">${esc(e.tool)}</span><span class="sub">#${esc(e.seq)} · ${esc(stamp(e.ts))}</span></td><td>${esc(e.actor)}<span class="sub">${esc(e.server_id || 'legacy')}</span></td><td><span class="pill ${e.decision === 'deny' ? 'deny' : ''}">${esc(e.decision)}</span><span class="sub">${esc(e.reason)}</span></td><td><span class="trace-id">${esc(short(e.trace_id))}</span><span class="sub">${esc(short(e.entry_hash))}</span></td></tr>`).join('');
       }));
     }
+    async function verifyChain() {
+      const button = document.getElementById('verify');
+      const integrity = document.getElementById('integrity');
+      button.disabled = true; button.textContent = 'Verifying…';
+      try {
+        const result = await fetch('/api/verify').then(r => r.json());
+        integrity.classList.toggle('bad', !result.ok);
+        integrity.querySelector('span').textContent = result.ok ? `Chain verified · ${result.checked} events` : `Verification failed${result.bad_seq === null ? '' : ` at #${result.bad_seq}`}`;
+      } catch (_) {
+        integrity.classList.add('bad'); integrity.querySelector('span').textContent = 'Verification unavailable';
+      } finally {
+        button.disabled = false; button.textContent = 'Verify chain';
+      }
+    }
     document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('verify').addEventListener('click', verifyChain);
     document.getElementById('decision-filter').addEventListener('change', load);
     load().catch(console.error); setInterval(() => load().catch(console.error), 3000);
   </script>

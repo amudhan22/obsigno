@@ -27,7 +27,7 @@ Requires Docker with Compose.
 docker compose up -d --build
 ```
 
-Open **http://localhost:8787**. The quickstart creates a persistent signing key and six signed demo events across five MCP servers. The dashboard shows:
+Open **http://localhost:8787**. The quickstart runs six real `tools/call` requests through the stdio proxy and its demo upstream server, creates a persistent signing key, and records signed events across five server identities. The dashboard shows:
 
 - chain verification status;
 - allowed and denied agent actions;
@@ -113,7 +113,7 @@ Available commands:
 | `ledgergate-verify` | Offline full-ledger chain and signature verifier |
 | `ledgergate-evidence` | Export or verify a portable trace evidence bundle |
 | `ledgergate-dashboard` | FastAPI audit API and live dashboard |
-| `ledgergate-demo-data` | Add the signed Compose demo trace to an empty ledger |
+| `ledgergate-demo-proxy` | Exercise the real proxy and demo upstream for Compose |
 
 ## Put any stdio MCP server behind Ledgergate
 
@@ -138,16 +138,16 @@ On first run Ledgergate creates:
 .ledgergate/public_key.pem
 ```
 
-### Built-in ordered JSON policy
+### Built-in ordered YAML or JSON policy
 
 ```bash
 ledgergate-mcp \
-  --policy policy.example.json \
+  --policy policies/demo.policy.yaml \
   --server-id filesystem-mcp \
   -- npx -y @modelcontextprotocol/server-filesystem /safe/root
 ```
 
-The first matching rule wins. Supplying a policy enables default deny:
+Use `.yaml`/`.yml` for YAML or `.json` for JSON. The first matching rule wins, and supplying a policy enables default deny. For example, the equivalent JSON shape is:
 
 ```json
 {
@@ -409,6 +409,7 @@ Repository layout:
 
 ```text
 src/ledgergate/mcp_proxy.py       transparent MCP enforcement proxy
+src/ledgergate/demo_proxy.py      real proxied Compose demo and upstream
 src/ledgergate/policy_backends.py native Cedar and OPA adapters
 src/ledgergate/ledger.py          signed append-only ledger
 src/ledgergate/verify.py          offline full-ledger verifier
