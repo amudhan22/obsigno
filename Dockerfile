@@ -11,10 +11,10 @@ COPY src ./src
 RUN python -m pip install --upgrade pip && \
     python -m pip install ".[web,cedar]"
 
-RUN useradd --create-home --uid 10001 ledgergate && \
-    mkdir -p /data && chown -R ledgergate:ledgergate /data /app
-USER ledgergate
+RUN useradd --create-home --uid 10001 obsigno && \
+    mkdir -p /data && chown -R obsigno:obsigno /data /app
+USER obsigno
 
 EXPOSE 8787
 
-CMD ["ledgergate-dashboard", "--host", "0.0.0.0", "--port", "8787", "--ledger", "/data/audit.jsonl", "--private-key", "/data/private_key.pem", "--public-key", "/data/public_key.pem"]
+CMD ["obsigno-dashboard", "--host", "0.0.0.0", "--port", "8787", "--ledger", "/data/audit.jsonl", "--private-key", "/data/private_key.pem", "--public-key", "/data/public_key.pem"]

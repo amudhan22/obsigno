@@ -6,4 +6,4 @@ __pycache__
 *.pyo
 dist
 demo_out
-.ledgergate
+.obsigno

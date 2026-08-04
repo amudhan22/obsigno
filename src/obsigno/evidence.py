@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from .verify import VerifyResult, verify_entries
 
-FORMAT = "ledgergate-evidence/v1"
+FORMAT = "obsigno-evidence/v1"
 
 
 def _load_bundle_key(public_key_pem: str) -> Ed25519PublicKey:
@@ -151,7 +151,7 @@ def verify_evidence_bundle(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Export or independently verify a Ledgergate trace evidence bundle"
+        description="Export or independently verify an Obsigno trace evidence bundle"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

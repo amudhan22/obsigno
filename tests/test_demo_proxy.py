@@ -1,7 +1,7 @@
 import json
 
-from ledgergate import load_public_key, verify_entries
-from ledgergate.demo_proxy import run_demo
+from obsigno import load_public_key, verify_entries
+from obsigno.demo_proxy import run_demo
 
 
 def test_demo_generates_dashboard_events_through_real_mcp_proxy(tmp_path):

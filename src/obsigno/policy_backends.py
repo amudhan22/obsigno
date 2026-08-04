@@ -1,4 +1,4 @@
-"""Native external policy backends for ledgergate."""
+"""Native external policy backends for obsigno."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ class CedarPolicyEngine:
         try:
             import cedarpy
         except ImportError as exc:  # pragma: no cover - depends on optional install
-            raise RuntimeError("Cedar support requires: pip install 'ledgergate[cedar]'") from exc
+            raise RuntimeError("Cedar support requires: pip install 'obsigno[cedar]'") from exc
 
         self._cedar = cedarpy
         self.policy_path = Path(policy_path)

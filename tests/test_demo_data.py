@@ -1,5 +1,5 @@
-from ledgergate import AuditLedger, generate_keypair, verify_entries
-from ledgergate.demo_data import seed_demo
+from obsigno import AuditLedger, generate_keypair, verify_entries
+from obsigno.demo_data import seed_demo
 
 
 def test_demo_seed_creates_verifiable_cross_server_agent_trace(tmp_path):

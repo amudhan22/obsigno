@@ -1,4 +1,4 @@
-# Ledgergate competitive gap
+# Obsigno competitive gap
 
 **Research snapshot:** 2026-08-03  
 **Decision:** Do not compete as another general MCP gateway. Own the narrower **policy-attested evidence plane for governed MCP actions**.
@@ -20,18 +20,18 @@ The decisive questions were:
 
 | Product | What official sources show | Policy / runtime control | Audit and correlation | Cryptographic, portable evidence | Product implication |
 |---|---|---|---|---|---|
-| **IBM ContextForge** | Apache-2.0 MCP gateway/registry with a unified policy decision point, plugins, federation, and OTel | Pre-invocation `tool_pre_invoke` enforcement; native OPA and Cedar plugins | W3C/OTel tracing with MCP client and server spans | Its published security roadmap still describes immutable audit trails as work under evaluation; no runtime audit-chain verifier or per-decision policy-digest binding was found | **Closest direct policy competitor.** Ledgergate cannot claim that combining MCP, OPA, Cedar, and tracing is unique |
-| **ToolHive / Stacklok** | Apache-2.0 MCP platform for running and managing servers; container isolation, identity, authorization, audit logging, OTel, Kubernetes, virtual MCP | Runtime authorization and policy gates; current source includes a native Cedar authorizer | Structured audit events, audit IDs, delegation chains, file/stdout audit output, OTel traces | The reviewed audit event/config sources document ordinary append-file or stdout logging; they do not document per-event signatures, a hash chain, or an offline runtime-evidence verifier. Its offline signature verification applies to skill artifacts, not runtime audit | **Closest Cedar-native operational platform.** Ledgergate cannot claim Cedar, self-hosting, audit, or MCP governance as unique |
+| **IBM ContextForge** | Apache-2.0 MCP gateway/registry with a unified policy decision point, plugins, federation, and OTel | Pre-invocation `tool_pre_invoke` enforcement; native OPA and Cedar plugins | W3C/OTel tracing with MCP client and server spans | Its published security roadmap still describes immutable audit trails as work under evaluation; no runtime audit-chain verifier or per-decision policy-digest binding was found | **Closest direct policy competitor.** Obsigno cannot claim that combining MCP, OPA, Cedar, and tracing is unique |
+| **ToolHive / Stacklok** | Apache-2.0 MCP platform for running and managing servers; container isolation, identity, authorization, audit logging, OTel, Kubernetes, virtual MCP | Runtime authorization and policy gates; current source includes a native Cedar authorizer | Structured audit events, audit IDs, delegation chains, file/stdout audit output, OTel traces | The reviewed audit event/config sources document ordinary append-file or stdout logging; they do not document per-event signatures, a hash chain, or an offline runtime-evidence verifier. Its offline signature verification applies to skill artifacts, not runtime audit | **Closest Cedar-native operational platform.** Obsigno cannot claim Cedar, self-hosting, audit, or MCP governance as unique |
 | **agentgateway** | Apache-2.0 Rust proxy for MCP, A2A, and AI traffic; tool federation, multiple transports, OAuth/auth, RBAC, rate limits, logs/metrics/tracing | MCP-aware pre-request guardrails can deny or mutate `tools/call`; native CEL plus generic external authorization/guardrail callouts, but no verified native OPA/Rego or Cedar adapter | OpenTelemetry logs, metrics, traces, and request stores; broad gateway routing and identity scope | Reviewed source does not document signed hash-chained events, a policy digest on each decision, or portable offline evidence verification | Do not compete on gateway breadth, protocol breadth, throughput, or Kubernetes integration |
-| **Docker MCP Gateway** | MIT MCP CLI/gateway integrated with Docker’s MCP catalog and isolated containers | Current source includes policy evaluation and policy audit paths | Audit records include `policy_id`, `policy_version`, `policy_source`, and `trace_id` | Reviewed audit structure does not document event signatures, hash-chain linkage, public-key verification, or portable trace bundles | Policy-version logging alone is no longer a gap. Ledgergate must bind policy provenance cryptographically and make it independently verifiable |
+| **Docker MCP Gateway** | MIT MCP CLI/gateway integrated with Docker’s MCP catalog and isolated containers | Current source includes policy evaluation and policy audit paths | Audit records include `policy_id`, `policy_version`, `policy_source`, and `trace_id` | Reviewed audit structure does not document event signatures, hash-chain linkage, public-key verification, or portable trace bundles | Policy-version logging alone is no longer a gap. Obsigno must bind policy provenance cryptographically and make it independently verifiable |
 | **Kong Gateway** | Apache-2.0 generic API/AI gateway core with mature routing, auth, plugins, and OTel | Generic plugins can reject HTTP traffic, but a current open-source MCP-aware JSON-RPC `tools/call` policy enforcement point was not verified | Mature generic W3C/OTel propagation; cross-MCP-server lineage was not established in reviewed OSS source | Generic logging is not evidence of cryptographically chained MCP decisions; no equivalent offline verifier was documented | Treat as an adjacent enterprise gateway, not a verified feature-equivalent MCP enforcement product |
 | **Portkey Gateway** | MIT AI Gateway data plane plus an MCP product/control plane whose complete open-source scope was not established | Workspace/server claim checks are live; current official docs mark tool-level authorization, authorization webhooks, and MCP guardrails as future/coming soon | Centralized observability and identity context; one propagated trace across multiple upstream MCP servers was not established | Reviewed MCP materials do not document a signed hash-chained ledger or offline evidence verifier | Avoid generic “central control plane” positioning and do not credit unreleased tool-level controls as shipped |
-| **Snyk Agent Scan** (formerly Invariant Labs lineage) | Apache-2.0 scanner for agents, MCP servers, and skills; detects prompt injection, tool poisoning, shadowing, toxic flows, and other risks | Primarily discovery and scanning, not the transparent per-call enforcement boundary described by Ledgergate | Produces security scan results rather than a runtime action ledger | Signed release checksums protect the scanner artifact, not runtime MCP audit events | Complementary: scan components before deployment; Ledgergate governs routed calls at runtime |
-| **Langfuse / Phoenix / OpenLLMetry** | Open-source AI observability, evaluation, and OpenTelemetry tracing; Phoenix and OpenLLMetry explicitly support MCP-related tracing/integration | Primarily instrumentation and post-hoc observability, not a transparent pre-execution MCP policy gate | Strong traces, spans, evaluations, dashboards, and OTel interoperability | Reviewed project materials do not document per-event Ed25519 signatures, a ledger hash chain, or portable public-key trace verification | Export to these tools later; do not describe Ledgergate as merely observability |
+| **Snyk Agent Scan** (formerly Invariant Labs lineage) | Apache-2.0 scanner for agents, MCP servers, and skills; detects prompt injection, tool poisoning, shadowing, toxic flows, and other risks | Primarily discovery and scanning, not the transparent per-call enforcement boundary described by Obsigno | Produces security scan results rather than a runtime action ledger | Signed release checksums protect the scanner artifact, not runtime MCP audit events | Complementary: scan components before deployment; Obsigno governs routed calls at runtime |
+| **Langfuse / Phoenix / OpenLLMetry** | Open-source AI observability, evaluation, and OpenTelemetry tracing; Phoenix and OpenLLMetry explicitly support MCP-related tracing/integration | Primarily instrumentation and post-hoc observability, not a transparent pre-execution MCP policy gate | Strong traces, spans, evaluations, dashboards, and OTel interoperability | Reviewed project materials do not document per-event Ed25519 signatures, a ledger hash chain, or portable public-key trace verification | Export to these tools later; do not describe Obsigno as merely observability |
 
 ## Commercial and identity-adjacent competitors
 
-| Product | Verified overlap | Boundary versus Ledgergate |
+| Product | Verified overlap | Boundary versus Obsigno |
 |---|---|---|
 | **Zenity MCP Security** | Real-time MCP gateway can observe and allow, modify, or block tool calls; user/agent-linked step records | No public OSS/self-hosted runtime or documented signed audit chain/offline verifier was found |
 | **Noma Runtime Protection** | Examines commands, parameters, and context before execution; detect, mask, block, or require approval | Public materials document searchable logs, not cryptographically verifiable evidence |
@@ -60,14 +60,14 @@ The following messages are not defensible category wedges:
 
 ### Policy-attested, offline-verifiable evidence for governed MCP actions
 
-Ledgergate should lead with this complete chain of custody:
+Obsigno should lead with this complete chain of custody:
 
 1. A tool call is evaluated **before forwarding**.
 2. The signed event includes actor, tool, server, trace, allow/deny result, rule ID, and **policy version/hash reference**.
 3. Each event is Ed25519-signed and linked to the previous event hash.
 4. For local policies, the exact policy snapshot can be embedded and checked against the signed SHA-256 policy reference.
 5. One governed trace can be exported with a derived manifest, chain prefix, policy snapshots, and public key.
-6. A third party can verify it offline without access to Ledgergate, its database, or its signing key.
+6. A third party can verify it offline without access to Obsigno, its database, or its signing key.
 
 No equivalent end-to-end workflow was documented in the official materials reviewed for the direct competitors above. This is narrower than “MCP security,” but it is concrete, demonstrable, and difficult to reproduce with ordinary logs or OTel spans alone.
 
@@ -77,9 +77,9 @@ Recommended category line:
 
 Recommended one-sentence value proposition:
 
-> Ledgergate enforces policy before MCP tool calls execute, then exports policy-attested, cryptographically verifiable evidence of the governed agent path.
+> Obsigno enforces policy before MCP tool calls execute, then exports policy-attested, cryptographically verifiable evidence of the governed agent path.
 
-## Gap filled in Ledgergate v0.3
+## Gap filled in Obsigno v0.3
 
 The implementation now closes the missing policy-provenance and evidence-portability gap:
 
@@ -87,9 +87,9 @@ The implementation now closes the missing policy-provenance and evidence-portabi
 - OPA structured decisions can return an operator-controlled `policy_ref` such as a bundle revision or Git commit.
 - `policy_ref` is part of the signed ledger core; modifying it breaks verification.
 - Existing v0.1/v0.2 ledger schemas remain independently verifiable.
-- `ledgergate-evidence export` creates a portable trace bundle with a derived manifest, participating server IDs, policy references, terminal hash, and complete chain prefix.
+- `obsigno-evidence export` creates a portable trace bundle with a derived manifest, participating server IDs, policy references, terminal hash, and complete chain prefix.
 - Repeated `--policy-file` options embed exact local policy snapshots when their SHA-256 references match the trace.
-- `ledgergate-evidence verify --require-policy-snapshots` validates the public-key fingerprint, chain, event signatures, trace selection, manifest, and policy-snapshot digests offline.
+- `obsigno-evidence verify --require-policy-snapshots` validates the public-key fingerprint, chain, event signatures, trace selection, manifest, and policy-snapshot digests offline.
 - `GET /api/traces/{trace_id}/evidence` exposes the same bundle through the self-hosted API.
 - The dashboard offers **export evidence** for each correlated trace.
 
@@ -102,7 +102,7 @@ Highest-value next steps:
 1. **Signed checkpoints or Merkle inclusion proofs** — avoid disclosing a full linear-chain prefix and make externally witnessed truncation easier to detect.
 2. **KMS/HSM signing and key rotation records** — bind evidence to managed organizational keys.
 3. **OPA bundle attestation** — automatically record a trusted bundle revision/digest rather than relying only on policy output configuration.
-4. **OTel/SIEM export** — send operational telemetry to existing platforms while retaining Ledgergate as the evidence authority.
+4. **OTel/SIEM export** — send operational telemetry to existing platforms while retaining Obsigno as the evidence authority.
 5. **Remote MCP transports** — add Streamable HTTP/SSE after the stdio wedge has real adoption.
 6. **Authenticated API/RBAC** — required before exposing the dashboard outside a trusted local environment.
 

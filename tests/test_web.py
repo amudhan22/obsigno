@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
-from ledgergate import AuditLedger, generate_keypair, save_keypair
-from ledgergate.evidence import verify_evidence_bundle
-from ledgergate.web import create_app
+from obsigno import AuditLedger, generate_keypair, save_keypair
+from obsigno.evidence import verify_evidence_bundle
+from obsigno.web import create_app
 
 
 def build_audit_fixture(tmp_path):

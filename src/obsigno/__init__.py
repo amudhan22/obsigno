@@ -1,4 +1,4 @@
-"""ledgergate -- tamper-evident audit + policy gate for AI agent tool calls."""
+"""obsigno -- tamper-evident audit + policy gate for AI agent tool calls."""
 
 from .crypto import generate_keypair, save_keypair, load_private_key, load_public_key
 from .ledger import AuditLedger

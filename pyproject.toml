@@ -3,13 +3,13 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ledgergate"
+name = "obsigno"
 version = "0.3.0"
 description = "Tamper-evident audit and policy enforcement proxy for MCP tool calls"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
-authors = [{ name = "ledgergate contributors" }]
+authors = [{ name = "Obsigno contributors" }]
 dependencies = ["cryptography>=42", "portalocker>=3.2,<4", "PyYAML>=6,<7"]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -26,15 +26,15 @@ cedar = ["cedarpy==4.8.7"]
 dev = ["pytest>=8", "httpx>=0.27,<1", "fastapi>=0.115,<1", "uvicorn[standard]>=0.30,<1", "cedarpy==4.8.7"]
 
 [project.scripts]
-ledgergate-mcp = "ledgergate.mcp_proxy:main"
-ledgergate-verify = "ledgergate.verify:_cli"
-ledgergate-evidence = "ledgergate.evidence:main"
-ledgergate-dashboard = "ledgergate.web:main"
-ledgergate-demo-data = "ledgergate.demo_data:main"
-ledgergate-demo-proxy = "ledgergate.demo_proxy:main"
+obsigno-mcp = "obsigno.mcp_proxy:main"
+obsigno-verify = "obsigno.verify:_cli"
+obsigno-evidence = "obsigno.evidence:main"
+obsigno-dashboard = "obsigno.web:main"
+obsigno-demo-data = "obsigno.demo_data:main"
+obsigno-demo-proxy = "obsigno.demo_proxy:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ledgergate"]
+packages = ["src/obsigno"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

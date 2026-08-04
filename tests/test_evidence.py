@@ -2,9 +2,9 @@ import base64
 import hashlib
 import json
 
-from ledgergate.crypto import generate_keypair, save_keypair
-from ledgergate.evidence import build_evidence_bundle, build_parser, verify_evidence_bundle
-from ledgergate.ledger import AuditLedger
+from obsigno.crypto import generate_keypair, save_keypair
+from obsigno.evidence import build_evidence_bundle, build_parser, verify_evidence_bundle
+from obsigno.ledger import AuditLedger
 
 
 def test_trace_evidence_bundle_is_portable_and_detects_policy_tampering(tmp_path):
@@ -45,7 +45,7 @@ def test_trace_evidence_bundle_is_portable_and_detects_policy_tampering(tmp_path
 
     bundle = build_evidence_bundle(ledger.read_all(), public_path.read_text(), "trace-a")
 
-    assert bundle["format"] == "ledgergate-evidence/v1"
+    assert bundle["format"] == "obsigno-evidence/v1"
     assert bundle["trace_id"] == "trace-a"
     assert bundle["trace_event_seqs"] == [0, 2]
     # A linear hash chain needs the complete prefix through the last trace event.

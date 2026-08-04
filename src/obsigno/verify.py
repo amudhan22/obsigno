@@ -69,7 +69,7 @@ def verify_file(ledger_path: str, public_key_path: str) -> VerifyResult:
 
 
 def _cli() -> None:
-    p = argparse.ArgumentParser(description="Verify a ledgergate audit ledger")
+    p = argparse.ArgumentParser(description="Verify an Obsigno audit ledger")
     p.add_argument("ledger", help="path to ledger .jsonl")
     p.add_argument("pubkey", help="path to public key .pem")
     args = p.parse_args()

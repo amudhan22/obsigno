@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ledgergate import AuditLedger, load_public_key, verify_entries
+from obsigno import AuditLedger, load_public_key, verify_entries
 
 
 FAKE_SERVER = r'''
@@ -44,7 +44,7 @@ def run_proxy(
     command = [
         sys.executable,
         "-m",
-        "ledgergate.mcp_proxy",
+        "obsigno.mcp_proxy",
         "--ledger",
         str(ledger),
         "--private-key",
@@ -140,7 +140,7 @@ def test_denied_tool_call_returns_mcp_tool_error_and_is_audited(tmp_path):
                 "content": [
                     {
                         "type": "text",
-                        "text": "Denied by ledgergate policy: destructive operations are blocked",
+                        "text": "Denied by obsigno policy: destructive operations are blocked",
                     }
                 ],
                 "isError": True,
@@ -164,7 +164,7 @@ def test_trace_id_is_forwarded_and_signed_with_server_identity(tmp_path):
             "name": "add",
             "arguments": {"a": 10, "b": 5},
             "_meta": {
-                "ledgergate/trace_id": "trace-agent-task-42",
+                "obsigno/trace_id": "trace-agent-task-42",
                 "test/echo_meta": True,
             },
         },
@@ -178,9 +178,9 @@ def test_trace_id_is_forwarded_and_signed_with_server_identity(tmp_path):
 
     assert completed.returncode == 0, completed.stderr
     assert responses[0]["result"]["structuredContent"]["meta_seen"] == {
-        "ledgergate/trace_id": "trace-agent-task-42",
+        "obsigno/trace_id": "trace-agent-task-42",
         "test/echo_meta": True,
-        "ledgergate/server_id": "calculator-mcp",
+        "obsigno/server_id": "calculator-mcp",
     }
     entries = [json.loads(line) for line in ledger_path.read_text().splitlines()]
     assert entries[0]["trace_id"] == "trace-agent-task-42"

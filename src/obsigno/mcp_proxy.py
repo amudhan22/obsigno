@@ -154,9 +154,9 @@ class MCPProxy:
         if not isinstance(metadata, dict):
             metadata = {}
             params["_meta"] = metadata
-        trace_id = str(metadata.get("ledgergate/trace_id") or uuid.uuid4().hex)
-        metadata["ledgergate/trace_id"] = trace_id
-        metadata["ledgergate/server_id"] = self.server_id
+        trace_id = str(metadata.get("obsigno/trace_id") or uuid.uuid4().hex)
+        metadata["obsigno/trace_id"] = trace_id
+        metadata["obsigno/server_id"] = self.server_id
         tool = params.get("name", "")
         arguments = params.get("arguments") or {}
         decision = self.policy.evaluate(self.actor, tool, arguments)
@@ -183,7 +183,7 @@ class MCPProxy:
                             "content": [
                                 {
                                     "type": "text",
-                                    "text": f"Denied by ledgergate policy: {decision.reason}",
+                                    "text": f"Denied by obsigno policy: {decision.reason}",
                                 }
                             ],
                             "isError": True,
@@ -254,7 +254,7 @@ class MCPProxy:
 
         output_thread = threading.Thread(
             target=lambda: [self.handle_server_line(line, sys.stdout) for line in child.stdout],
-            name="ledgergate-server-output",
+            name="obsigno-server-output",
         )
         output_thread.start()
         try:
@@ -269,12 +269,12 @@ class MCPProxy:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="ledgergate-mcp",
-        description="Run an MCP server behind ledgergate's policy and signed audit proxy",
+        prog="obsigno-mcp",
+        description="Run an MCP server behind obsigno's policy and signed audit proxy",
     )
-    parser.add_argument("--ledger", default=".ledgergate/audit.jsonl")
-    parser.add_argument("--private-key", default=".ledgergate/private_key.pem")
-    parser.add_argument("--public-key", default=".ledgergate/public_key.pem")
+    parser.add_argument("--ledger", default=".obsigno/audit.jsonl")
+    parser.add_argument("--private-key", default=".obsigno/private_key.pem")
+    parser.add_argument("--public-key", default=".obsigno/public_key.pem")
     parser.add_argument("--policy", help="JSON, YAML, or Cedar policy file")
     parser.add_argument(
         "--policy-backend",
@@ -284,7 +284,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--opa-url",
-        help="OPA Data API URL, e.g. http://opa:8181/v1/data/ledgergate/decision",
+        help="OPA Data API URL, e.g. http://opa:8181/v1/data/obsigno/decision",
     )
     parser.add_argument("--actor", default="agent://mcp-client")
     parser.add_argument(

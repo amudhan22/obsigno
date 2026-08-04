@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Ledgergate · Agent activity</title>
+  <title>Obsigno · Agent activity</title>
   <style>
     :root { --bg:#070908; --panel:#0e110f; --panel2:#121613; --line:#293029; --ink:#edf2ee; --muted:#8f9b92; --green:#31e6a0; --red:#ff746d; --amber:#f2c14e; --mono:"SFMono-Regular",Consolas,monospace; --sans:Inter,system-ui,sans-serif; }
     * { box-sizing:border-box; } body { margin:0; min-height:100vh; color:var(--ink); background:var(--bg); font-family:var(--sans); }
@@ -51,7 +51,7 @@
 </head>
 <body>
   <div class="shell">
-    <aside><div class="brand"><span class="mark">LG</span>ledgergate</div><div class="side-label">Monitor</div><div class="side-item active"><i></i>Agent activity</div><div class="side-item">Correlated traces</div><div class="side-item">Policy decisions</div><div class="side-label">Evidence</div><div class="side-item">Chain verification</div><div class="side-item">Public key</div></aside>
+    <aside><div class="brand"><span class="mark">OB</span>Obsigno</div><div class="side-label">Monitor</div><div class="side-item active"><i></i>Agent activity</div><div class="side-item">Correlated traces</div><div class="side-item">Policy decisions</div><div class="side-label">Evidence</div><div class="side-item">Chain verification</div><div class="side-item">Public key</div></aside>
     <main>
       <header><div class="title"><h1>Agent activity</h1><span>Signed MCP tool-call evidence</span></div><div class="header-actions"><button class="verify" id="verify">Verify chain</button><div class="integrity" id="integrity"><i></i><span>Checking chain…</span></div></div></header>
       <div class="content">
@@ -87,7 +87,7 @@
       document.getElementById('deny-count').textContent = tracesData.traces.reduce((n,t) => n + t.denied, 0);
       document.getElementById('server-count').textContent = new Set(tracesData.traces.flatMap(t => t.servers)).size;
       document.getElementById('events').innerHTML = eventsData.events.length ? eventsData.events.map(e => `<tr><td><span class="tool">${esc(e.tool)}</span><span class="sub">#${esc(e.seq)} · ${esc(stamp(e.ts))}</span></td><td>${esc(e.actor)}<span class="sub">${esc(e.server_id || 'legacy')}</span></td><td><span class="pill ${e.decision === 'deny' ? 'deny' : ''}">${esc(e.decision)}</span><span class="sub">${esc(e.reason)}</span></td><td><span class="trace-id">${esc(short(e.trace_id))}</span><span class="sub">${esc(short(e.entry_hash))}</span></td></tr>`).join('') : '<tr><td colspan="4" class="empty">No matching events.</td></tr>';
-      document.getElementById('traces').innerHTML = tracesData.traces.length ? tracesData.traces.map(t => `<div class="trace" data-trace="${esc(t.trace_id)}"><div class="trace-top"><span class="trace-id">${esc(short(t.trace_id))}</span><span class="trace-count">${t.events} events</span></div><div class="trace-meta">${esc(t.servers.join(' → '))}${t.denied ? ` · ${t.denied} denied` : ''} · <a class="evidence-link" href="/api/traces/${encodeURIComponent(t.trace_id)}/evidence" download="ledgergate-${esc(t.trace_id)}.json" onclick="event.stopPropagation()">export evidence</a></div></div>`).join('') : '<div class="empty">No correlated traces yet.</div>';
+      document.getElementById('traces').innerHTML = tracesData.traces.length ? tracesData.traces.map(t => `<div class="trace" data-trace="${esc(t.trace_id)}"><div class="trace-top"><span class="trace-id">${esc(short(t.trace_id))}</span><span class="trace-count">${t.events} events</span></div><div class="trace-meta">${esc(t.servers.join(' → '))}${t.denied ? ` · ${t.denied} denied` : ''} · <a class="evidence-link" href="/api/traces/${encodeURIComponent(t.trace_id)}/evidence" download="obsigno-${esc(t.trace_id)}.json" onclick="event.stopPropagation()">export evidence</a></div></div>`).join('') : '<div class="empty">No correlated traces yet.</div>';
       document.querySelectorAll('.trace').forEach(row => row.addEventListener('click', async () => {
         const data = await fetch(`/api/events?trace_id=${encodeURIComponent(row.dataset.trace)}&limit=250`).then(r => r.json());
         document.getElementById('events').innerHTML = data.events.map(e => `<tr><td><span class="tool">${esc(e.tool)}</span><span class="sub">#${esc(e.seq)} · ${esc(stamp(e.ts))}</span></td><td>${esc(e.actor)}<span class="sub">${esc(e.server_id || 'legacy')}</span></td><td><span class="pill ${e.decision === 'deny' ? 'deny' : ''}">${esc(e.decision)}</span><span class="sub">${esc(e.reason)}</span></td><td><span class="trace-id">${esc(short(e.trace_id))}</span><span class="sub">${esc(short(e.entry_hash))}</span></td></tr>`).join('');

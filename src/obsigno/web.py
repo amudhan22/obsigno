@@ -1,4 +1,4 @@
-"""FastAPI audit API and self-hosted dashboard for ledgergate."""
+"""FastAPI audit API and self-hosted dashboard for obsigno."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def create_app(ledger_path: str, public_key_path: str) -> FastAPI:
     ledger = Path(ledger_path)
     public_key = Path(public_key_path)
     app = FastAPI(
-        title="ledgergate",
+        title="obsigno",
         description="Tamper-evident MCP agent activity API",
         version="0.3.0",
     )
@@ -123,10 +123,10 @@ def create_app(ledger_path: str, public_key_path: str) -> FastAPI:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Serve the ledgergate audit dashboard")
-    parser.add_argument("--ledger", default=".ledgergate/audit.jsonl")
-    parser.add_argument("--private-key", default=".ledgergate/private_key.pem")
-    parser.add_argument("--public-key", default=".ledgergate/public_key.pem")
+    parser = argparse.ArgumentParser(description="Serve the obsigno audit dashboard")
+    parser.add_argument("--ledger", default=".obsigno/audit.jsonl")
+    parser.add_argument("--private-key", default=".obsigno/private_key.pem")
+    parser.add_argument("--public-key", default=".obsigno/public_key.pem")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8787)
     return parser

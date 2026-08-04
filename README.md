@@ -1,8 +1,8 @@
-# Ledgergate
+# Obsigno
 
 **Open-source runtime governance for AI agents at the MCP tool-call layer.**
 
-Ledgergate is a transparent stdio proxy between an MCP client and server. It evaluates each `tools/call` **before execution**, forwards allowed calls, returns MCP-compatible tool errors for denied calls, and writes every decision to an Ed25519-signed, hash-chained ledger.
+Obsigno is a transparent stdio proxy between an MCP client and server. It evaluates each `tools/call` **before execution**, forwards allowed calls, returns MCP-compatible tool errors for denied calls, and writes every decision to an Ed25519-signed, hash-chained ledger.
 
 It is the **policy gate + flight recorder** for tool-using agents:
 
@@ -17,7 +17,7 @@ It is the **policy gate + flight recorder** for tool-using agents:
 
 > Cryptography makes historical modification detectable. Put production ledgers on append-only/WORM or object-lock storage to make modification operationally difficult or impossible.
 >
-> See [`COMPETITIVE.md`](COMPETITIVE.md) for the evidence-backed competitor matrix and why Ledgergate is positioned as the **verifiable evidence layer for governed MCP actions**, not another general MCP gateway.
+> See [`COMPETITIVE.md`](COMPETITIVE.md) for the evidence-backed competitor matrix and why Obsigno is positioned as the **verifiable evidence layer for governed MCP actions**, not another general MCP gateway.
 
 ## Five-minute quickstart
 
@@ -62,7 +62,7 @@ AI agent / MCP client
           | JSON-RPC over stdio
           v
 +-------------------------------+
-|          Ledgergate           |
+|            Obsigno            |
 |  1. intercept tools/call      |
 |  2. evaluate JSON/OPA/Cedar   |
 |  3. deny or forward           |
@@ -109,13 +109,13 @@ Available commands:
 
 | Command | Purpose |
 |---|---|
-| `ledgergate-mcp` | Transparent stdio MCP policy/audit proxy |
-| `ledgergate-verify` | Offline full-ledger chain and signature verifier |
-| `ledgergate-evidence` | Export or verify a portable trace evidence bundle |
-| `ledgergate-dashboard` | FastAPI audit API and live dashboard |
-| `ledgergate-demo-proxy` | Exercise the real proxy and demo upstream for Compose |
+| `obsigno-mcp` | Transparent stdio MCP policy/audit proxy |
+| `obsigno-verify` | Offline full-ledger chain and signature verifier |
+| `obsigno-evidence` | Export or verify a portable trace evidence bundle |
+| `obsigno-dashboard` | FastAPI audit API and live dashboard |
+| `obsigno-demo-proxy` | Exercise the real proxy and demo upstream for Compose |
 
-## Put any stdio MCP server behind Ledgergate
+## Put any stdio MCP server behind Obsigno
 
 Everything after `--` is the original MCP server command.
 
@@ -124,24 +124,24 @@ Everything after `--` is the original MCP server command.
 Omit a policy to allow all tools while recording signed evidence:
 
 ```bash
-ledgergate-mcp \
+obsigno-mcp \
   --server-id filesystem-mcp \
   -- npx -y @modelcontextprotocol/server-filesystem /safe/root
 ```
 
-On first run Ledgergate creates:
+On first run Obsigno creates:
 
 ```text
-.ledgergate/audit.jsonl
-.ledgergate/audit.jsonl.lock
-.ledgergate/private_key.pem
-.ledgergate/public_key.pem
+.obsigno/audit.jsonl
+.obsigno/audit.jsonl.lock
+.obsigno/private_key.pem
+.obsigno/public_key.pem
 ```
 
 ### Built-in ordered YAML or JSON policy
 
 ```bash
-ledgergate-mcp \
+obsigno-mcp \
   --policy policies/demo.policy.yaml \
   --server-id filesystem-mcp \
   -- npx -y @modelcontextprotocol/server-filesystem /safe/root
@@ -176,14 +176,14 @@ Rules may include an exact `actor`; `"*"` matches every actor or tool. Set the a
 Install the `cedar` extra, then use the included policy:
 
 ```bash
-ledgergate-mcp \
+obsigno-mcp \
   --policy-backend cedar \
   --policy policies/policy.example.cedar \
   --server-id filesystem-mcp \
   -- npx -y @modelcontextprotocol/server-filesystem /safe/root
 ```
 
-Ledgergate maps the request to Cedar as:
+Obsigno maps the request to Cedar as:
 
 ```text
 principal = Agent::<actor>
@@ -196,7 +196,7 @@ Cedar evaluation is local. Forbid policy IDs, permit policy IDs, and reasons are
 
 ### Native OPA policy
 
-Ledgergate calls OPA's Data API and expects either a boolean result or this object:
+Obsigno calls OPA's Data API and expects either a boolean result or this object:
 
 ```json
 {
@@ -204,7 +204,7 @@ Ledgergate calls OPA's Data API and expects either a boolean result or this obje
     "allow": true,
     "reason": "read-only and research tools are allowed",
     "rule_id": "allow-read-research",
-    "policy_ref": "opa:ledgergate-example:v1"
+    "policy_ref": "opa:obsigno-example:v1"
   }
 }
 ```
@@ -219,9 +219,9 @@ curl http://127.0.0.1:8181/health
 The development profile binds OPA only to loopback because its server also exposes policy-management APIs. Then point the proxy at the decision endpoint:
 
 ```bash
-ledgergate-mcp \
+obsigno-mcp \
   --policy-backend opa \
-  --opa-url http://127.0.0.1:8181/v1/data/ledgergate/decision \
+  --opa-url http://127.0.0.1:8181/v1/data/obsigno/decision \
   --server-id filesystem-mcp \
   -- npx -y @modelcontextprotocol/server-filesystem /safe/root
 ```
@@ -238,7 +238,7 @@ OPA receives:
 }
 ```
 
-OPA network failures, malformed responses, responses without a boolean `allow`, and other backend errors **fail closed**. OPA can return `policy_ref` as a bundle revision, Git commit, or other deployment identifier; Ledgergate signs that reference into the event. Built-in JSON and Cedar policies automatically use `sha256:<digest>` of the exact local policy bytes.
+OPA network failures, malformed responses, responses without a boolean `allow`, and other backend errors **fail closed**. OPA can return `policy_ref` as a bundle revision, Git commit, or other deployment identifier; Obsigno signs that reference into the event. Built-in JSON and Cedar policies automatically use `sha256:<digest>` of the exact local policy bytes.
 
 ## Correlate one agent task across MCP servers
 
@@ -253,15 +253,15 @@ Supply the same trace ID in MCP's extensible `_meta` object to every tool call i
     "name": "read_file",
     "arguments": {"path": "/workspace/brief.md"},
     "_meta": {
-      "ledgergate/trace_id": "task-research-2026-08-03"
+      "obsigno/trace_id": "task-research-2026-08-03"
     }
   }
 }
 ```
 
-Ledgergate preserves that trace ID, adds `ledgergate/server_id`, forwards the metadata, and signs both fields into the ledger. Configure each proxy with a distinct stable `--server-id`.
+Obsigno preserves that trace ID, adds `obsigno/server_id`, forwards the metadata, and signs both fields into the ledger. Configure each proxy with a distinct stable `--server-id`.
 
-If the client does not provide a trace ID, Ledgergate creates a UUID for that individual call. Task-level correlation therefore requires the client/orchestrator to propagate the same ID across calls. The dashboard groups signed records by trace ID and displays every server touched by that task.
+If the client does not provide a trace ID, Obsigno creates a UUID for that individual call. Task-level correlation therefore requires the client/orchestrator to propagate the same ID across calls. The dashboard groups signed records by trace ID and displays every server touched by that task.
 
 The ledger serializes appends with both in-process and OS-level file locks, so separate proxy processes can safely extend one local chain. For distributed hosts, use a single append service or a storage backend that provides equivalent atomic ordering.
 
@@ -270,12 +270,12 @@ The ledger serializes appends with both in-process and OS-level file locks, so s
 Run against local files:
 
 ```bash
-ledgergate-dashboard \
+obsigno-dashboard \
   --host 127.0.0.1 \
   --port 8787 \
-  --ledger .ledgergate/audit.jsonl \
-  --private-key .ledgergate/private_key.pem \
-  --public-key .ledgergate/public_key.pem
+  --ledger .obsigno/audit.jsonl \
+  --private-key .obsigno/private_key.pem \
+  --public-key .obsigno/public_key.pem
 ```
 
 The CLI initializes missing keys and an empty ledger. API endpoints:
@@ -298,22 +298,22 @@ curl "http://localhost:8787/api/traces?limit=20"
 
 ## Drop-in Claude Desktop-style configuration on Windows
 
-Replace the original server command with `ledgergate-mcp.exe`, then append the original command after `--`:
+Replace the original server command with `obsigno-mcp.exe`, then append the original command after `--`:
 
 ```json
 {
   "mcpServers": {
     "governed-filesystem": {
-      "command": "C:\\path\\to\\ledgergate\\.venv\\Scripts\\ledgergate-mcp.exe",
+      "command": "C:\\path\\to\\obsigno\\.venv\\Scripts\\obsigno-mcp.exe",
       "args": [
         "--policy-backend",
         "cedar",
         "--policy",
-        "C:\\path\\to\\ledgergate\\policies\\policy.example.cedar",
+        "C:\\path\\to\\obsigno\\policies\\policy.example.cedar",
         "--server-id",
         "filesystem-mcp",
         "--ledger",
-        "C:\\path\\to\\ledgergate\\.ledgergate\\audit.jsonl",
+        "C:\\path\\to\\obsigno\\.obsigno\\audit.jsonl",
         "--",
         "npx",
         "-y",
@@ -328,25 +328,25 @@ Replace the original server command with `ledgergate-mcp.exe`, then append the o
 ## Verify the evidence offline
 
 ```bash
-ledgergate-verify .ledgergate/audit.jsonl .ledgergate/public_key.pem
+obsigno-verify .obsigno/audit.jsonl .obsigno/public_key.pem
 # OK  6 entries verified, chain + signatures intact
 ```
 
-Export one trace as a portable evidence bundle and verify it without Ledgergate running:
+Export one trace as a portable evidence bundle and verify it without Obsigno running:
 
 ```bash
-ledgergate-evidence export \
-  --ledger .ledgergate/audit.jsonl \
-  --public-key .ledgergate/public_key.pem \
+obsigno-evidence export \
+  --ledger .obsigno/audit.jsonl \
+  --public-key .obsigno/public_key.pem \
   --trace-id task-research-2026-08-03 \
   --policy-file policies/policy.example.cedar \
   --output task-research.evidence.json
 
-ledgergate-evidence verify task-research.evidence.json \
+obsigno-evidence verify task-research.evidence.json \
   --require-policy-snapshots
 ```
 
-Repeat `--policy-file` when a trace used multiple local policies. Ledgergate embeds only snapshots whose SHA-256 matches a signed `policy_ref`; strict verification fails if a required local snapshot is missing or changed. OPA references such as bundle revisions remain externally identified unless the exact policy bundle is supplied through a future attestation integration.
+Repeat `--policy-file` when a trace used multiple local policies. Obsigno embeds only snapshots whose SHA-256 matches a signed `policy_ref`; strict verification fails if a required local snapshot is missing or changed. OPA references such as bundle revisions remain externally identified unless the exact policy bundle is supplied through a future attestation integration.
 
 A linear hash chain needs every predecessor through the final selected event, so a trace bundle contains the complete ledger prefix up to that point plus `trace_event_seqs`. It does not contain raw arguments or results, but it can expose metadata for unrelated events in that prefix. Review that trade-off before sharing a bundle externally. Pin and compare the reported public-key fingerprint when the verifier receives the key through an untrusted channel.
 
@@ -363,7 +363,7 @@ Raw tool arguments and results are not written to the ledger. This reduces accid
 ## Python API
 
 ```python
-from ledgergate import AuditLedger, Gateway, PolicyEngine, Rule, generate_keypair
+from obsigno import AuditLedger, Gateway, PolicyEngine, Rule, generate_keypair
 
 policy = PolicyEngine([
     Rule(id="reads", effect="allow", tool="read_file", reason="reads allowed"),
@@ -377,7 +377,7 @@ Run `python demo.py` for a local allow/deny and tamper-detection demonstration.
 
 ## Security boundary
 
-Ledgergate is unbypassable only when the MCP client can reach the target server exclusively through the proxy and cannot launch or connect to it separately.
+Obsigno is unbypassable only when the MCP client can reach the target server exclusively through the proxy and cannot launch or connect to it separately.
 
 For production:
 
@@ -392,7 +392,7 @@ This repository provides tamper evidence, not absolute prevention of deletion. L
 
 ## Compliance positioning
 
-Ledgergate can supply technical logging evidence for governance programs such as EU AI Act Article 12 record-keeping, SOC 2 controls, and ISO/IEC 42001 processes. It does **not** make a system compliant by itself and is not legal advice.
+Obsigno can supply technical logging evidence for governance programs such as EU AI Act Article 12 record-keeping, SOC 2 controls, and ISO/IEC 42001 processes. It does **not** make a system compliant by itself and is not legal advice.
 
 Article 12 requires high-risk AI systems to technically allow automatic event recording over the system lifetime. The Act does not specifically mandate MCP logging, and “tamper-evident” is a defensible engineering practice rather than verbatim Article 12 language. Applicability, retention, and required fields depend on the organization's role and system classification.
 
@@ -408,14 +408,14 @@ docker compose up -d --build
 Repository layout:
 
 ```text
-src/ledgergate/mcp_proxy.py       transparent MCP enforcement proxy
-src/ledgergate/demo_proxy.py      real proxied Compose demo and upstream
-src/ledgergate/policy_backends.py native Cedar and OPA adapters
-src/ledgergate/ledger.py          signed append-only ledger
-src/ledgergate/verify.py          offline full-ledger verifier
-src/ledgergate/evidence.py        portable trace evidence export/verifier
-src/ledgergate/web.py             FastAPI audit and evidence API
-src/ledgergate/static/            live dashboard
+src/obsigno/mcp_proxy.py       transparent MCP enforcement proxy
+src/obsigno/demo_proxy.py      real proxied Compose demo and upstream
+src/obsigno/policy_backends.py native Cedar and OPA adapters
+src/obsigno/ledger.py          signed append-only ledger
+src/obsigno/verify.py          offline full-ledger verifier
+src/obsigno/evidence.py        portable trace evidence export/verifier
+src/obsigno/web.py             FastAPI audit and evidence API
+src/obsigno/static/            live dashboard
 policies/                         Cedar and Rego examples
 landing/                          product landing page
 tests/                            unit and end-to-end tests

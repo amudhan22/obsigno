@@ -1,4 +1,4 @@
-"""End-to-end demo of ledgergate.
+"""End-to-end demo of obsigno.
 
 Run:  python demo.py
 
@@ -10,7 +10,7 @@ tamper-evident by editing one past entry and re-verifying.
 import json
 from pathlib import Path
 
-from src.ledgergate import (
+from src.obsigno import (
     AuditLedger, Gateway, PolicyDenied, PolicyEngine, Rule,
     generate_keypair, verify_entries,
 )

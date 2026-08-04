@@ -98,10 +98,10 @@ def seed_demo(ledger: AuditLedger) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Seed the ledgergate dashboard demo")
-    parser.add_argument("--ledger", default=".ledgergate/audit.jsonl")
-    parser.add_argument("--private-key", default=".ledgergate/private_key.pem")
-    parser.add_argument("--public-key", default=".ledgergate/public_key.pem")
+    parser = argparse.ArgumentParser(description="Seed the obsigno dashboard demo")
+    parser.add_argument("--ledger", default=".obsigno/audit.jsonl")
+    parser.add_argument("--private-key", default=".obsigno/private_key.pem")
+    parser.add_argument("--public-key", default=".obsigno/public_key.pem")
     args = parser.parse_args()
 
     from .mcp_proxy import open_ledger

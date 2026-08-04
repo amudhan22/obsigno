@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ledgergate import AuditLedger, generate_keypair, verify_entries
+from obsigno import AuditLedger, generate_keypair, verify_entries
 
 
 @pytest.fixture

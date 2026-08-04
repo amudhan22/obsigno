@@ -63,13 +63,13 @@ def _proxy_call(
         "params": {
             "name": tool,
             "arguments": arguments,
-            "_meta": {"ledgergate/trace_id": trace_id},
+            "_meta": {"obsigno/trace_id": trace_id},
         },
     }
     command = [
         sys.executable,
         "-m",
-        "ledgergate.mcp_proxy",
+        "obsigno.mcp_proxy",
         "--ledger",
         ledger_path,
         "--private-key",
@@ -85,7 +85,7 @@ def _proxy_call(
         "--",
         sys.executable,
         "-m",
-        "ledgergate.demo_proxy",
+        "obsigno.demo_proxy",
         "--server",
     ]
     completed = subprocess.run(
@@ -133,9 +133,9 @@ def run_demo(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run real MCP traffic for the Compose demo")
     parser.add_argument("--server", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--ledger", default=".ledgergate/audit.jsonl")
-    parser.add_argument("--private-key", default=".ledgergate/private_key.pem")
-    parser.add_argument("--public-key", default=".ledgergate/public_key.pem")
+    parser.add_argument("--ledger", default=".obsigno/audit.jsonl")
+    parser.add_argument("--private-key", default=".obsigno/private_key.pem")
+    parser.add_argument("--public-key", default=".obsigno/public_key.pem")
     parser.add_argument("--policy", default="policies/demo.policy.yaml")
     args = parser.parse_args()
     if args.server:

@@ -2,8 +2,8 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from ledgergate.mcp_proxy import load_policy
-from ledgergate.policy_backends import CedarPolicyEngine, OPAPolicyEngine
+from obsigno.mcp_proxy import load_policy
+from obsigno.policy_backends import CedarPolicyEngine, OPAPolicyEngine
 
 
 def test_cedar_policy_evaluates_real_cedar_authorization(tmp_path):
@@ -69,7 +69,7 @@ def test_opa_policy_posts_standard_input_to_real_http_endpoint():
     thread.start()
     try:
         policy = OPAPolicyEngine(
-            f"http://127.0.0.1:{server.server_port}/v1/data/ledgergate/decision"
+            f"http://127.0.0.1:{server.server_port}/v1/data/obsigno/decision"
         )
         decision = policy.evaluate("agent://analyst", "read_file", {"path": "/report"})
     finally:
@@ -110,7 +110,7 @@ def test_opa_policy_rejects_non_boolean_allow_contract():
     thread.start()
     try:
         decision = OPAPolicyEngine(
-            f"http://127.0.0.1:{server.server_port}/v1/data/ledgergate/decision"
+            f"http://127.0.0.1:{server.server_port}/v1/data/obsigno/decision"
         ).evaluate("agent://analyst", "read_file", {})
     finally:
         server.shutdown()

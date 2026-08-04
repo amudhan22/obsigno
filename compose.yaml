@@ -2,7 +2,7 @@ services:
   proxy:
     build: .
     command:
-      - ledgergate-demo-proxy
+      - obsigno-demo-proxy
       - --ledger
       - /data/audit.jsonl
       - --private-key
@@ -12,7 +12,7 @@ services:
       - --policy
       - /config/demo.policy.yaml
     volumes:
-      - ledgergate-data:/data
+      - obsigno-data:/data
       - ./policies/demo.policy.yaml:/config/demo.policy.yaml:ro
     restart: "no"
 
@@ -24,7 +24,7 @@ services:
     ports:
       - "8787:8787"
     volumes:
-      - ledgergate-data:/data
+      - obsigno-data:/data
     healthcheck:
       test:
         - CMD
@@ -45,7 +45,7 @@ services:
       - --server
       - --addr=0.0.0.0:8181
       - --log-format=json
-      - /policies/ledgergate.rego
+      - /policies/obsigno.rego
     ports:
       - "127.0.0.1:8181:8181"
     volumes:
@@ -53,4 +53,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  ledgergate-data:
+  obsigno-data:
