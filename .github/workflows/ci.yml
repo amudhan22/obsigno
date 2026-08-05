@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install test dependencies
+        run: uv pip install --system -e ".[dev]"
+      - name: Run tests
+        run: python -m pytest -q
+
+  distribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Build distributions
+        run: uv build
+      - name: Validate metadata
+        run: uvx --from twine twine check dist/*
+      - name: Install wheel in a clean environment
+        shell: bash
+        run: |
+          WHEEL="$(python -c 'from pathlib import Path; print(next(Path("dist").glob("obsigno-*.whl")))')"
+          uv venv .release-venv
+          uv pip install --python .release-venv/bin/python "${WHEEL}[web,cedar]"
+      - name: Smoke-test installed commands
+        run: |
+          .release-venv/bin/obsigno-mcp --help
+          .release-venv/bin/obsigno-verify --help
+          .release-venv/bin/obsigno-evidence --help
+          .release-venv/bin/obsigno-dashboard --help
+          .release-venv/bin/obsigno-demo-data --help
+          .release-venv/bin/obsigno-demo-proxy --help
+      - name: Verify packaged dashboard
+        run: .release-venv/bin/python -c 'from importlib.resources import files; assert files("obsigno").joinpath("static/dashboard.html").is_file()'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-package
+          path: dist/
+          if-no-files-found: error

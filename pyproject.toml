@@ -8,8 +8,9 @@ version = "0.3.0"
 description = "Tamper-evident audit and policy enforcement proxy for MCP tool calls"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "Apache-2.0" }
+license = { file = "LICENSE" }
 authors = [{ name = "Obsigno contributors" }]
+keywords = ["mcp", "ai-agents", "audit", "policy", "tamper-evident"]
 dependencies = ["cryptography>=42", "portalocker>=3.2,<4", "PyYAML>=6,<7"]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -19,6 +20,12 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
 ]
+
+[project.urls]
+Homepage = "https://github.com/amudhan22/obsigno"
+Repository = "https://github.com/amudhan22/obsigno"
+Issues = "https://github.com/amudhan22/obsigno/issues"
+Documentation = "https://github.com/amudhan22/obsigno#readme"
 
 [project.optional-dependencies]
 web = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.30,<1"]
