@@ -80,6 +80,8 @@ def _proxy_call(
         policy_path,
         "--actor",
         actor,
+        # The demo has no identity authority; entries are signed as "unverified".
+        "--insecure-unverified-actor",
         "--server-id",
         server_id,
         "--",

@@ -1,125 +1,46 @@
 import hashlib
 import json
-import os
-import subprocess
-import sys
-from pathlib import Path
 
-from obsigno import AuditLedger, load_public_key, verify_entries
+from obsigno import load_public_key, verify_entries
+from proxy_harness import ACTOR, call, run_proxy
 
 
-FAKE_SERVER = r'''
-import json
-import sys
-
-for line in sys.stdin:
-    message = json.loads(line)
-    if message.get("method") == "tools/call":
-        args = message["params"].get("arguments", {})
-        result = {"content": [{"type": "text", "text": str(args["a"] + args["b"])}]}
-        if message["params"].get("_meta", {}).get("test/echo_meta"):
-            result["structuredContent"] = {"meta_seen": message["params"]["_meta"]}
-    else:
-        result = {}
-    print(json.dumps({"jsonrpc": "2.0", "id": message.get("id"), "result": result}), flush=True)
-'''
-
-
-def run_proxy(
-    tmp_path: Path,
-    messages: list[dict],
-    rules: list[dict],
-    proxy_args: list[str] | None = None,
-    policy_text: str | None = None,
-    policy_suffix: str = ".json",
-):
-    server = tmp_path / "fake_server.py"
-    server.write_text(FAKE_SERVER, encoding="utf-8")
-    policy = tmp_path / f"policy{policy_suffix}"
-    policy.write_text(policy_text or json.dumps({"rules": rules}), encoding="utf-8")
-    ledger = tmp_path / "audit.jsonl"
-    private_key = tmp_path / "signing.pem"
-    public_key = tmp_path / "public.pem"
-
-    command = [
-        sys.executable,
-        "-m",
-        "obsigno.mcp_proxy",
-        "--ledger",
-        str(ledger),
-        "--private-key",
-        str(private_key),
-        "--public-key",
-        str(public_key),
-        "--policy",
-        str(policy),
-        "--actor",
-        "agent://pytest",
-        *(proxy_args or []),
-        "--",
-        sys.executable,
-        str(server),
-    ]
-    env = os.environ.copy()
-    src = str(Path(__file__).parents[1] / "src")
-    env["PYTHONPATH"] = src + os.pathsep + env.get("PYTHONPATH", "")
-    stdin = "".join(json.dumps(message) + "\n" for message in messages)
-    completed = subprocess.run(
-        command,
-        input=stdin,
-        text=True,
-        capture_output=True,
-        env=env,
-        timeout=10,
-    )
-    responses = [json.loads(line) for line in completed.stdout.splitlines() if line]
-    return completed, responses, ledger, public_key
+def verified(run):
+    return verify_entries(run.entries, load_public_key(str(run.public_key_path))).ok
 
 
 def test_allowed_tool_call_is_forwarded_and_signed(tmp_path):
-    request = {
-        "jsonrpc": "2.0",
-        "id": 7,
-        "method": "tools/call",
-        "params": {"name": "add", "arguments": {"a": 2, "b": 3}},
-    }
     rules = [{"id": "allow-add", "effect": "allow", "tool": "add", "reason": "approved"}]
-    completed, responses, ledger_path, public_key_path = run_proxy(
-        tmp_path,
-        [request],
-        rules,
-    )
+    run = run_proxy(tmp_path, [call(7)], rules)
 
-    assert completed.returncode == 0, completed.stderr
-    assert responses == [
-        {
-            "jsonrpc": "2.0",
-            "id": 7,
-            "result": {"content": [{"type": "text", "text": "5"}]},
-        }
+    assert run.returncode == 0, run.stderr
+    assert run.responses == [
+        {"jsonrpc": "2.0", "id": 7, "result": {"content": [{"type": "text", "text": "5"}]}}
     ]
-    entries = [json.loads(line) for line in ledger_path.read_text().splitlines()]
-    assert [(row["tool"], row["decision"]) for row in entries] == [("add", "allow")]
+    assert run.rows("action", "tool", "decision", "outcome") == [
+        ("tool_call", "add", "allow", None),
+        ("tool_result", "add", "allow", "success"),
+    ]
+    decision, outcome = run.entries
+    assert decision["call_id"] == outcome["call_id"]
+    assert decision["result_hash"] is None and outcome["result_hash"] is not None
     expected_policy_ref = "sha256:" + hashlib.sha256(
         json.dumps({"rules": rules}).encode()
     ).hexdigest()
-    assert entries[0]["policy_ref"] == expected_policy_ref
-    assert verify_entries(entries, load_public_key(str(public_key_path))).ok
+    assert {row["policy_ref"] for row in run.entries} == {expected_policy_ref}
+    assert {row["actor"] for row in run.entries} == {ACTOR}
+    assert verified(run)
 
-    tampered = [{**entries[0], "policy_ref": "sha256:" + "0" * 64}]
-    assert not verify_entries(tampered, load_public_key(str(public_key_path))).ok
+    public_key = load_public_key(str(run.public_key_path))
+    for field, value in (("policy_ref", "sha256:" + "0" * 64), ("outcome", "error"), ("call_id", "x")):
+        tampered = [run.entries[0], {**run.entries[1], field: value}]
+        assert not verify_entries(tampered, public_key).ok, field
 
 
 def test_denied_tool_call_returns_mcp_tool_error_and_is_audited(tmp_path):
-    request = {
-        "jsonrpc": "2.0",
-        "id": 8,
-        "method": "tools/call",
-        "params": {"name": "delete_database", "arguments": {"name": "prod"}},
-    }
-    completed, responses, ledger_path, public_key_path = run_proxy(
+    run = run_proxy(
         tmp_path,
-        [request],
+        [call(8, "delete_database", {"name": "prod"})],
         [
             {
                 "id": "block-delete",
@@ -131,8 +52,8 @@ def test_denied_tool_call_returns_mcp_tool_error_and_is_audited(tmp_path):
         ],
     )
 
-    assert completed.returncode == 0, completed.stderr
-    assert responses == [
+    assert run.returncode == 0, run.stderr
+    assert run.responses == [
         {
             "jsonrpc": "2.0",
             "id": 8,
@@ -147,45 +68,39 @@ def test_denied_tool_call_returns_mcp_tool_error_and_is_audited(tmp_path):
             },
         }
     ]
-    entries = [json.loads(line) for line in ledger_path.read_text().splitlines()]
-    assert [(row["tool"], row["decision"]) for row in entries] == [
-        ("delete_database", "deny")
+    assert run.rows("action", "tool", "decision", "outcome") == [
+        ("tool_call", "delete_database", "deny", None)
     ]
-    assert entries[0]["rule_id"] == "block-delete"
-    assert verify_entries(entries, load_public_key(str(public_key_path))).ok
+    assert run.entries[0]["rule_id"] == "block-delete"
+    assert run.seen == []  # The server never saw the call.
+    assert verified(run)
 
 
 def test_trace_id_is_forwarded_and_signed_with_server_identity(tmp_path):
-    request = {
-        "jsonrpc": "2.0",
-        "id": 9,
-        "method": "tools/call",
-        "params": {
-            "name": "add",
-            "arguments": {"a": 10, "b": 5},
-            "_meta": {
-                "obsigno/trace_id": "trace-agent-task-42",
-                "test/echo_meta": True,
-            },
-        },
-    }
-    completed, responses, ledger_path, public_key_path = run_proxy(
+    from proxy_harness import make_identity
+
+    request = call(
+        9,
+        arguments={"a": 10, "b": 5},
+        _meta={"obsigno/trace_id": "trace-agent-task-42", "test/echo_meta": True},
+    )
+    run = run_proxy(
         tmp_path,
         [request],
         [{"id": "allow-add", "effect": "allow", "tool": "add"}],
         ["--server-id", "calculator-mcp"],
+        identity_args=make_identity(tmp_path, audience="calculator-mcp"),
     )
 
-    assert completed.returncode == 0, completed.stderr
-    assert responses[0]["result"]["structuredContent"]["meta_seen"] == {
+    assert run.returncode == 0, run.stderr
+    assert run.responses[0]["result"]["structuredContent"]["meta_seen"] == {
         "obsigno/trace_id": "trace-agent-task-42",
         "test/echo_meta": True,
         "obsigno/server_id": "calculator-mcp",
     }
-    entries = [json.loads(line) for line in ledger_path.read_text().splitlines()]
-    assert entries[0]["trace_id"] == "trace-agent-task-42"
-    assert entries[0]["server_id"] == "calculator-mcp"
-    assert verify_entries(entries, load_public_key(str(public_key_path))).ok
+    assert {row["trace_id"] for row in run.entries} == {"trace-agent-task-42"}
+    assert {row["server_id"] for row in run.entries} == {"calculator-mcp"}
+    assert verified(run)
 
 
 def test_yaml_policy_file_enforces_rules_and_is_bound_to_signed_event(tmp_path):
@@ -197,26 +112,34 @@ rules:
     tool: add
     reason: approved by YAML policy
 """
-    request = {
-        "jsonrpc": "2.0",
-        "id": 10,
-        "method": "tools/call",
-        "params": {"name": "add", "arguments": {"a": 4, "b": 5}},
-    }
-
-    completed, responses, ledger_path, public_key_path = run_proxy(
+    run = run_proxy(
         tmp_path,
-        [request],
-        [],
+        [call(10, arguments={"a": 4, "b": 5}), call(11, "other")],
         policy_text=policy_text,
         policy_suffix=".yaml",
     )
 
-    assert completed.returncode == 0, completed.stderr
-    assert responses[0]["result"]["content"][0]["text"] == "9"
-    entries = [json.loads(line) for line in ledger_path.read_text().splitlines()]
-    assert entries[0]["rule_id"] == "allow-add"
-    assert entries[0]["policy_ref"] == "sha256:" + hashlib.sha256(
+    assert run.returncode == 0, run.stderr
+    text = {r["id"]: r["result"]["content"][0]["text"] for r in run.responses}
+    assert text[10] == "9"
+    assert "denied by default" in text[11]
+    allowed = [row for row in run.entries if row["tool"] == "add"]
+    assert allowed[0]["rule_id"] == "allow-add"
+    assert allowed[0]["policy_ref"] == "sha256:" + hashlib.sha256(
         (tmp_path / "policy.yaml").read_bytes()
     ).hexdigest()
-    assert verify_entries(entries, load_public_key(str(public_key_path))).ok
+    assert verified(run)
+
+
+def test_other_mcp_messages_still_pass_through(tmp_path):
+    messages = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": "list-1", "method": "tools/list"},
+    ]
+    run = run_proxy(tmp_path, messages)
+
+    assert run.returncode == 0, run.stderr
+    assert run.seen == messages
+    assert [response["id"] for response in run.responses] == [1, "list-1"]
+    assert run.entries == []

@@ -54,6 +54,7 @@ jobs:
       - name: Smoke-test installed commands
         run: |
           .release-venv/bin/obsigno-mcp --help
+          .release-venv/bin/obsigno-identity --help
           .release-venv/bin/obsigno-verify --help
           .release-venv/bin/obsigno-evidence --help
           .release-venv/bin/obsigno-dashboard --help

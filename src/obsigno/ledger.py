@@ -12,6 +12,7 @@ the crypto makes edits *detectable*, WORM makes them *impossible*.
 from __future__ import annotations
 
 import json
+import os
 import threading
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -68,7 +69,7 @@ _CORE_FIELDS_V3 = (
     "prev_hash",
 )
 
-_CORE_FIELDS = (
+_CORE_FIELDS_V4 = (
     "seq",
     "ts",
     "actor",
@@ -84,6 +85,38 @@ _CORE_FIELDS = (
     "result_hash",
     "prev_hash",
 )
+
+# v5 adds the fields that tie a decision to its outcome and to a verified caller.
+_CORE_FIELDS = (
+    "seq",
+    "ts",
+    "actor",
+    "identity_ref",
+    "action",
+    "tool",
+    "call_id",
+    "trace_id",
+    "server_id",
+    "rule_id",
+    "policy_ref",
+    "params_hash",
+    "decision",
+    "outcome",
+    "reason",
+    "result_hash",
+    "prev_hash",
+)
+
+# ``action`` values written by the proxy and the gateway.
+ACTION_CALL = "tool_call"  # the decision, written before anything runs
+ACTION_RESULT = "tool_result"  # what happened to an allowed call
+ACTION_REJECTED = "rejected_message"  # a message refused before policy
+
+# ``outcome`` values on ACTION_RESULT entries.
+OUTCOME_SUCCESS = "success"
+OUTCOME_ERROR = "error"
+OUTCOME_TIMEOUT = "timeout"
+OUTCOME_SERVER_EXIT = "server_exit"
 
 
 _PATH_LOCKS: dict[str, threading.Lock] = {}
@@ -131,8 +164,15 @@ class AuditLedger:
         server_id: Optional[str] = None,
         rule_id: Optional[str] = None,
         policy_ref: Optional[str] = None,
+        call_id: Optional[str] = None,
+        outcome: Optional[str] = None,
+        identity_ref: Optional[str] = None,
     ) -> dict:
-        """Append one signed entry atomically and return it."""
+        """Append one signed entry and return it once it is on disk.
+
+        The entry is flushed and fsynced before this returns, so a caller may
+        treat the return as "durably recorded". Any failure raises.
+        """
         with self._append_lock, self._path_lock:
             with portalocker.Lock(str(self._lock_path), mode="a", timeout=10):
                 return self._append_unlocked(
@@ -147,6 +187,9 @@ class AuditLedger:
                     server_id,
                     rule_id,
                     policy_ref,
+                    call_id,
+                    outcome,
+                    identity_ref,
                 )
 
     def _append_unlocked(
@@ -162,6 +205,9 @@ class AuditLedger:
         server_id: Optional[str] = None,
         rule_id: Optional[str] = None,
         policy_ref: Optional[str] = None,
+        call_id: Optional[str] = None,
+        outcome: Optional[str] = None,
+        identity_ref: Optional[str] = None,
     ) -> dict:
         """Build and write an entry while ``_append_lock`` is held.
 
@@ -182,14 +228,17 @@ class AuditLedger:
             "seq": seq,
             "ts": datetime.now(timezone.utc).isoformat(),
             "actor": actor,
+            "identity_ref": identity_ref,
             "action": action,
             "tool": tool,
+            "call_id": call_id,
             "trace_id": trace_id,
             "server_id": server_id,
             "rule_id": rule_id,
             "policy_ref": policy_ref,
             "params_hash": params_hash,
             "decision": decision,
+            "outcome": outcome,
             "reason": reason,
             "result_hash": result_hash,
             "prev_hash": prev_hash,
@@ -200,7 +249,13 @@ class AuditLedger:
         entry = {**core, "entry_hash": entry_hash, "sig": signature}
         with self.path.open("a") as fh:
             fh.write(json.dumps(entry, separators=(",", ":")) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
         return entry
+
+    def signing_public_key(self):
+        """The public half of the key this ledger signs with."""
+        return self._key.public_key()
 
     def read_all(self) -> list[dict]:
         if not self.path.stat().st_size:
@@ -210,9 +265,11 @@ class AuditLedger:
 
 
 def core_of(entry: dict) -> dict:
-    """Extract the signed core, retaining compatibility with v0.1-v0.3 entries."""
-    if "policy_ref" in entry:
+    """Extract the signed core, retaining compatibility with earlier entries."""
+    if "call_id" in entry:
         fields = _CORE_FIELDS
+    elif "policy_ref" in entry:
+        fields = _CORE_FIELDS_V4
     elif "rule_id" in entry:
         fields = _CORE_FIELDS_V3
     elif "trace_id" in entry or "server_id" in entry:

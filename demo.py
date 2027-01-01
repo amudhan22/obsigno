@@ -42,7 +42,7 @@ policy = PolicyEngine(rules=[
 
 key = generate_keypair()
 ledger = AuditLedger(str(LEDGER), key)
-gw = Gateway(policy, ledger)
+gw = Gateway(policy, ledger, allow_unverified_actor=True)  # demo: no identity authority
 agent = "agent://support-bot/session-42"
 
 print("=== agent runs its tool calls through the gateway ===")
@@ -65,10 +65,11 @@ print(f"  ledger has {len(entries)} signed, chained entries at {LEDGER}")
 
 print("\n=== now an attacker edits history to hide the blocked deletion ===")
 rows = [json.loads(l) for l in LEDGER.read_text().splitlines() if l.strip()]
-rows[2]["decision"] = "allow"          # flip the denied delete to 'allow'
-rows[2]["reason"] = "approved by admin"
+denied = next(i for i, row in enumerate(rows) if row["decision"] == "deny")
+rows[denied]["decision"] = "allow"     # flip the denied delete to 'allow'
+rows[denied]["reason"] = "approved by admin"
 LEDGER.write_text("\n".join(json.dumps(r, separators=(",", ":")) for r in rows) + "\n")
-print("  tampered: flipped seq 2 from deny -> allow")
+print(f"  tampered: flipped seq {denied} from deny -> allow")
 
 print("\n=== re-verify: tampering is caught, with the exact entry ===")
 print(" ", verify_entries(ledger.read_all(), key.public_key()))
