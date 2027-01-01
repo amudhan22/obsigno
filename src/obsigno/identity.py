@@ -29,7 +29,13 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PublicKey,
 )
 
-from .crypto import generate_keypair, load_private_key, load_public_key, save_keypair
+from .crypto import (
+    generate_keypair,
+    load_private_key,
+    load_public_key,
+    save_keypair,
+    write_secret,
+)
 
 TOKEN_PREFIX = "obsigno-id-v1"
 UNVERIFIED = "unverified"  # identity_ref written when no token was checked
@@ -193,7 +199,6 @@ def main() -> None:
         private_path.parent.mkdir(parents=True, exist_ok=True)
         public_path.parent.mkdir(parents=True, exist_ok=True)
         save_keypair(generate_keypair(), str(private_path), str(public_path))
-        private_path.chmod(0o600)
         print(f"wrote identity key pair: {private_path} (keep secret), {public_path}")
         return
     try:
@@ -204,8 +209,7 @@ def main() -> None:
         raise SystemExit(f"could not issue identity token: {exc}") from exc
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(token + "\n", encoding="ascii")
-    output.chmod(0o600)
+    write_secret(str(output), (token + "\n").encode("ascii"))
     print(f"wrote identity token for {args.actor} (audience {args.audience}): {output}")
 
 

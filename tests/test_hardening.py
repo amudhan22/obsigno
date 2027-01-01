@@ -799,6 +799,37 @@ def test_identity_command_line(tmp_path):
                "--output", str(token)).returncode != 0
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
+def test_secret_files_are_never_created_readable_by_others(tmp_path, monkeypatch):
+    # Review finding: the files were written with default permissions, then tightened.
+    from obsigno import crypto
+    from obsigno.mcp_proxy import open_ledger
+
+    modes_at_first_write = []
+    real_fdopen = os.fdopen
+
+    def spying_fdopen(fd, *args, **kwargs):
+        modes_at_first_write.append(os.fstat(fd).st_mode & 0o777)
+        return real_fdopen(fd, *args, **kwargs)
+
+    monkeypatch.setattr(crypto.os, "fdopen", spying_fdopen)
+    previous = os.umask(0o022)
+    try:
+        crypto.save_keypair(generate_keypair(), str(tmp_path / "k.pem"), str(tmp_path / "k.pub"))
+        crypto.write_secret(str(tmp_path / "a.token"), b"token")
+        (tmp_path / "wide.token").write_text("old")
+        (tmp_path / "wide.token").chmod(0o644)
+        crypto.write_secret(str(tmp_path / "wide.token"), b"new")
+        open_ledger(str(tmp_path / "l.jsonl"), str(tmp_path / "ledger.pem"), str(tmp_path / "ledger.pub"))
+    finally:
+        os.umask(previous)
+
+    assert modes_at_first_write == [0o600] * 4
+    for name in ("k.pem", "a.token", "wide.token", "ledger.pem"):
+        assert (tmp_path / name).stat().st_mode & 0o777 == 0o600, name
+    assert (tmp_path / "wide.token").read_bytes() == b"new"
+
+
 def test_gateway_verifies_identity_when_configured(tmp_path):
     key = generate_keypair()
     gate, ledger = gateway(tmp_path, identity=IdentityVerifier(key.public_key()), audience="gw")

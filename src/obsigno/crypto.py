@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
@@ -42,13 +43,26 @@ def generate_keypair() -> Ed25519PrivateKey:
     return Ed25519PrivateKey.generate()
 
 
+def write_secret(path: str, data: bytes) -> None:
+    """Write a secret so that it is never readable by other users, even briefly."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)  # Also tightens a file that already existed.
+        with os.fdopen(fd, "wb", closefd=False) as handle:
+            handle.write(data)
+    finally:
+        os.close(fd)
+
+
 def save_keypair(private_key: Ed25519PrivateKey, priv_path: str, pub_path: str) -> None:
-    Path(priv_path).write_bytes(
+    write_secret(
+        priv_path,
         private_key.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.PKCS8,
             encryption_algorithm=serialization.NoEncryption(),
-        )
+        ),
     )
     Path(pub_path).write_bytes(
         private_key.public_key().public_bytes(
