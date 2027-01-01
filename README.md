@@ -2,7 +2,7 @@
 
 **Open-source runtime governance for AI agents at the MCP tool-call layer.**
 
-Obsigno is a transparent stdio proxy between an MCP client and server. It evaluates each `tools/call` **before execution**, forwards allowed calls, returns MCP-compatible tool errors for denied calls, and writes every decision to an Ed25519-signed, hash-chained ledger.
+Obsigno is a transparent stdio proxy between an MCP client and server. It evaluates each `tools/call` **before execution**, writes the decision to an Ed25519-signed, hash-chained ledger **before** forwarding an allowed call, returns MCP-compatible tool errors for denied calls, and then records what happened to each allowed call.
 
 It is the **policy gate + flight recorder** for tool-using agents:
 
@@ -13,7 +13,9 @@ It is the **policy gate + flight recorder** for tool-using agents:
 - **Portable trace evidence** — export a trace with a derived manifest, full chain prefix, optional exact policy snapshots, and public key for offline verification.
 - **Independent verification** — detect edits, deletion, reordering, policy-reference changes, broken chains, or the wrong signer.
 - **Live audit surface** — FastAPI endpoints and a self-hosted dashboard.
-- **One-command demo** — Docker Compose launches a verified six-event cross-server agent trace.
+- **Verified callers** — the actor comes from a signed, short-lived identity token, not from a command-line name.
+- **Fail closed** — no policy, no identity, an unreadable message or a failed audit write means the call does not run.
+- **One-command demo** — Docker Compose launches verified cross-server agent traces from six tool calls.
 
 > Cryptography makes historical modification detectable. Put production ledgers on append-only/WORM or object-lock storage to make modification operationally difficult or impossible.
 >
@@ -27,7 +29,7 @@ Requires Docker with Compose.
 docker compose up -d --build
 ```
 
-Open **http://localhost:8787**. The quickstart runs six real `tools/call` requests through the stdio proxy and its demo upstream server, creates a persistent signing key, and records signed events across five server identities. The dashboard shows:
+Open **http://localhost:8787**. The quickstart runs six real `tools/call` requests through the stdio proxy and its demo upstream server, creates a persistent signing key, and records signed events across five server identities. Two calls are denied and four are allowed; each allowed call has a decision entry and an outcome entry, so the ledger holds ten entries. The demo has no identity authority, so it passes `--insecure-unverified-actor` and its entries are signed as identity `unverified`. The dashboard shows:
 
 - chain verification status;
 - allowed and denied agent actions;
@@ -39,7 +41,7 @@ Check it without the UI:
 
 ```bash
 curl http://localhost:8787/api/health
-# {"status":"ok","entries":6,"integrity":"verified","checked":6}
+# {"status":"ok","entries":10,"integrity":"verified","checked":10}
 ```
 
 Stop the services while preserving the ledger:
@@ -110,6 +112,7 @@ Available commands:
 | Command | Purpose |
 |---|---|
 | `obsigno-mcp` | Transparent stdio MCP policy/audit proxy |
+| `obsigno-identity` | Create an identity authority key pair and issue actor tokens |
 | `obsigno-verify` | Offline full-ledger chain and signature verifier |
 | `obsigno-evidence` | Export or verify a portable trace evidence bundle |
 | `obsigno-dashboard` | FastAPI audit API and live dashboard |
@@ -119,15 +122,41 @@ Available commands:
 
 Everything after `--` is the original MCP server command.
 
-### Audit-only adoption
+### A policy and an identity are required
 
-Omit a policy to allow all tools while recording signed evidence:
+The proxy refuses to start without a policy. There is no audit-only mode: to allow every tool, write a policy that says so.
+
+It also refuses to start unless it knows who is calling. Create an identity authority once, on a machine the agent cannot reach, and issue a short-lived token for each agent and proxy:
+
+```bash
+obsigno-identity keygen \
+  --private-key /secure/identity_private.pem \
+  --public-key  .obsigno/identity_public.pem
+
+obsigno-identity issue \
+  --private-key /secure/identity_private.pem \
+  --actor agent://analyst \
+  --audience filesystem-mcp \
+  --ttl-seconds 3600 \
+  --output .obsigno/analyst.token
+```
+
+`--audience` must equal the proxy's `--server-id`. Then start the proxy with the token and the authority's public key:
 
 ```bash
 obsigno-mcp \
+  --policy policies/demo.policy.yaml \
+  --identity-token .obsigno/analyst.token \
+  --identity-key .obsigno/identity_public.pem \
   --server-id filesystem-mcp \
   -- npx -y @modelcontextprotocol/server-filesystem /safe/root
 ```
+
+The actor is read from the verified token. The token is checked again on every call, so an expired identity is denied mid-session, and the SHA-256 of the token is signed into every ledger entry as `identity_ref`. The identity key must not be the ledger signing key.
+
+The token is a bearer token: anyone who can read the file can act as that actor until it expires. Keep it readable only by the agent it names and keep lifetimes short.
+
+To accept a name without proof, for a demo or a migration, pass `--actor agent://name --insecure-unverified-actor`. Every entry is then signed with `identity_ref` set to `unverified`.
 
 On first run Obsigno creates:
 
@@ -140,14 +169,7 @@ On first run Obsigno creates:
 
 ### Built-in ordered YAML or JSON policy
 
-```bash
-obsigno-mcp \
-  --policy policies/demo.policy.yaml \
-  --server-id filesystem-mcp \
-  -- npx -y @modelcontextprotocol/server-filesystem /safe/root
-```
-
-Use `.yaml`/`.yml` for YAML or `.json` for JSON. The first matching rule wins, and supplying a policy enables default deny. For example, the equivalent JSON shape is:
+Pass the rule file with `--policy`, as in the command above. Use `.yaml`/`.yml` for YAML or `.json` for JSON. The first matching rule wins, and anything no rule matches is denied. For example, the equivalent JSON shape is:
 
 ```json
 {
@@ -169,7 +191,30 @@ Use `.yaml`/`.yml` for YAML or `.json` for JSON. The first matching rule wins, a
 }
 ```
 
-Rules may include an exact `actor`; `"*"` matches every actor or tool. Set the actor with `--actor agent://name/session`.
+Rules may include an exact `actor`; `"*"` alone matches every actor or tool. Partial patterns such as `delete_*` are not supported and are rejected at startup, as is a rule file that repeats a key.
+
+Built-in rules match the actor and the tool only. They cannot look at arguments, and a rule file with any other key, such as `arguments` or `where`, is rejected at startup so that a condition is never silently ignored. To limit a call by its arguments, for example by the department whose data it asks for, use Cedar or OPA. [`policies/department-scope.example.cedar`](policies/department-scope.example.cedar) is a tested example.
+
+### What the proxy refuses before policy
+
+These never reach the MCP server. Each is recorded as a signed `rejected_message` entry and answered with a JSON-RPC error:
+
+- a JSON-RPC batch (an array of messages);
+- a line that is not valid UTF-8 or not valid JSON, including one with duplicate object keys, `NaN`, or a number too large to represent;
+- a `tools/call` without a request ID, or any request with an ID that is not a string or a whole number (`1` and `1.0` are the same ID);
+- any request whose ID belongs to another request that is still in flight, whether a tool call or not;
+- a `tools/call` whose `params`, tool name, `arguments` or `_meta` has the wrong shape.
+
+Messages that pass are re-serialized before forwarding, so the server parses exactly what the proxy checked.
+
+### What is recorded for an allowed call
+
+1. A `tool_call` entry with the decision, written and synced to disk **before** the call is forwarded. If it cannot be written, the call is not forwarded.
+2. A `tool_result` entry with the same `call_id` and an `outcome`: `success`, `error` (the tool or the server reported an error), `timeout` (no result within `--call-timeout` seconds, default 120) or `server_exit` (the MCP server went away first). If it cannot be written, the result is withheld from the client.
+
+A `tool_call` entry with no matching `tool_result` normally means the proxy itself stopped while the call was in flight. After a timeout the proxy stops waiting and drops a late result; it cannot stop the tool, which may still complete on the server. The request ID of a timed-out call stays reserved for an hour.
+
+A line from the MCP server that is not valid JSON is dropped, not passed on, because it could be a result the proxy cannot record; a call waiting on it ends as a `timeout`. If the client stops reading answers, the proxy stops the MCP server and runs nothing more.
 
 ### Native Cedar policy
 
@@ -179,6 +224,8 @@ Install the `cedar` extra, then use the included policy:
 obsigno-mcp \
   --policy-backend cedar \
   --policy policies/policy.example.cedar \
+  --identity-token .obsigno/analyst.token \
+  --identity-key .obsigno/identity_public.pem \
   --server-id filesystem-mcp \
   -- npx -y @modelcontextprotocol/server-filesystem /safe/root
 ```
@@ -222,6 +269,8 @@ The development profile binds OPA only to loopback because its server also expos
 obsigno-mcp \
   --policy-backend opa \
   --opa-url http://127.0.0.1:8181/v1/data/obsigno/decision \
+  --identity-token .obsigno/analyst.token \
+  --identity-key .obsigno/identity_public.pem \
   --server-id filesystem-mcp \
   -- npx -y @modelcontextprotocol/server-filesystem /safe/root
 ```
@@ -310,6 +359,10 @@ Replace the original server command with `obsigno-mcp.exe`, then append the orig
         "cedar",
         "--policy",
         "C:\\path\\to\\obsigno\\policies\\policy.example.cedar",
+        "--identity-token",
+        "C:\\path\\to\\obsigno\\.obsigno\\agent.token",
+        "--identity-key",
+        "C:\\path\\to\\obsigno\\.obsigno\\identity_public.pem",
         "--server-id",
         "filesystem-mcp",
         "--ledger",
@@ -329,7 +382,7 @@ Replace the original server command with `obsigno-mcp.exe`, then append the orig
 
 ```bash
 obsigno-verify .obsigno/audit.jsonl .obsigno/public_key.pem
-# OK  6 entries verified, chain + signatures intact
+# OK  10 entries verified, chain + signatures intact
 ```
 
 Export one trace as a portable evidence bundle and verify it without Obsigno running:
@@ -352,9 +405,9 @@ A linear hash chain needs every predecessor through the final selected event, so
 
 Each signed record includes:
 
-- actor, action, tool, timestamp, and sequence;
-- trace ID and MCP server identity;
-- allow/deny decision, reason, matched rule ID, and policy version/hash reference;
+- actor, identity reference, action, tool, timestamp, and sequence;
+- call ID, trace ID and MCP server identity;
+- allow/deny decision, outcome, reason, matched rule ID, and policy version/hash reference;
 - SHA-256 hashes of arguments and results;
 - previous-entry hash, record hash, and Ed25519 signature.
 
@@ -369,9 +422,11 @@ policy = PolicyEngine([
     Rule(id="reads", effect="allow", tool="read_file", reason="reads allowed"),
 ])
 ledger = AuditLedger("audit.jsonl", generate_keypair())
-gateway = Gateway(policy, ledger)
+gateway = Gateway(policy, ledger, allow_unverified_actor=True)  # or identity=IdentityVerifier(...)
 result = gateway.call("agent://bot", "read_file", read_file, {"path": "/a.txt"})
 ```
+
+The gateway writes the decision before it runs the handler and a second entry with the outcome afterwards, including when the handler raises. Pass `identity=IdentityVerifier(public_key)` to require a signed token on every call (`gateway.call(..., identity_token=token)`). Without a verifier the gateway must be created with `allow_unverified_actor=True`, and its entries are signed as identity `unverified`. The gateway runs in the caller's process, so it cannot stop a handler that hangs.
 
 Run `python demo.py` for a local allow/deny and tamper-detection demonstration.
 
@@ -381,7 +436,7 @@ Obsigno is unbypassable only when the MCP client can reach the target server exc
 
 For production:
 
-1. Keep the private signing key outside the agent's permissions.
+1. Keep the ledger signing key and the identity authority's private key outside the agent's permissions, and keep them different.
 2. Restrict direct network/process access to governed MCP servers.
 3. Export signed ledgers to append-only/WORM or object-lock storage.
 4. Pin dependencies and container images.
@@ -411,6 +466,7 @@ Repository layout:
 src/obsigno/mcp_proxy.py       transparent MCP enforcement proxy
 src/obsigno/demo_proxy.py      real proxied Compose demo and upstream
 src/obsigno/policy_backends.py native Cedar and OPA adapters
+src/obsigno/identity.py        signed identity tokens
 src/obsigno/ledger.py          signed append-only ledger
 src/obsigno/verify.py          offline full-ledger verifier
 src/obsigno/evidence.py        portable trace evidence export/verifier

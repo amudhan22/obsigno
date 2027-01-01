@@ -20,6 +20,7 @@ def test_only_obsigno_console_scripts_are_published():
         "obsigno-demo-data",
         "obsigno-demo-proxy",
         "obsigno-evidence",
+        "obsigno-identity",
         "obsigno-mcp",
         "obsigno-verify",
     }

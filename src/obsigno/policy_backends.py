@@ -103,6 +103,16 @@ class CedarPolicyEngine:
                 self.policy_ref,
             )
 
+        errors = getattr(result.diagnostics, "errors", None)
+        if errors:
+            # Cedar skips a policy that fails to evaluate. If that policy is a
+            # forbid, a permit would win, so any evaluation error is a denial.
+            return Decision(
+                False,
+                "Cedar evaluation failed closed: a policy could not be evaluated",
+                "cedar-error",
+                self.policy_ref,
+            )
         reasons = result.diagnostics.reasons
         annotations = result.diagnostics.id_annotations_by_reason
         reason_key = reasons[0] if reasons else None
