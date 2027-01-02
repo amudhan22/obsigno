@@ -430,6 +430,21 @@ The gateway writes the decision before it runs the handler and a second entry wi
 
 Run `python demo.py` for a local allow/deny and tamper-detection demonstration.
 
+## Upgrading from 0.3.0
+
+Version 0.4.0 closes gaps in how calls are checked and recorded, and it is not a drop-in upgrade.
+
+| In 0.3.0 | In 0.4.0 |
+|---|---|
+| `obsigno-mcp` without `--policy` allowed every tool | It refuses to start. Pass `--policy`, or use the Cedar or OPA backend. |
+| `--actor NAME` was accepted as given | Pass `--identity-token` and `--identity-key` (see `obsigno-identity`), or add `--insecure-unverified-actor` to keep the old behaviour explicitly. |
+| `Gateway(policy, ledger)` | Pass `identity=IdentityVerifier(...)`, or `allow_unverified_actor=True` to keep the old behaviour explicitly. |
+| One ledger entry per allowed call, written after the result | Two entries: the decision before the call runs, and the outcome after. Count calls by `action == "tool_call"`. |
+| Entries had no `call_id`, `outcome` or `identity_ref` | All new entries carry them, signed. Ledgers written by 0.3.0 still verify, and a ledger may contain both kinds. |
+| Batches, unparseable lines and calls without a request ID were forwarded | They are refused and recorded. |
+| A built-in rule file could hold unknown keys, repeated keys or patterns such as `delete_*`, which were ignored or never matched | The file is rejected at startup. Use an exact name, or `"*"` alone. |
+| A Cedar policy that failed to evaluate was skipped | Any Cedar evaluation error denies the call. |
+
 ## Security boundary
 
 Obsigno is unbypassable only when the MCP client can reach the target server exclusively through the proxy and cannot launch or connect to it separately.

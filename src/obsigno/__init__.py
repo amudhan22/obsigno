@@ -14,4 +14,4 @@ __all__ = [
     "IdentityError", "IdentityVerifier", "VerifiedIdentity", "issue_token",
     "verify_entries", "verify_file", "VerifyResult",
 ]
-__version__ = "0.3.0"
+__version__ = "0.4.0"

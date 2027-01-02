@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse
 
+from . import __version__
 from .crypto import load_public_key
 from .evidence import build_evidence_bundle
 from .verify import verify_entries
@@ -29,7 +30,7 @@ def create_app(ledger_path: str, public_key_path: str) -> FastAPI:
     app = FastAPI(
         title="obsigno",
         description="Tamper-evident MCP agent activity API",
-        version="0.3.0",
+        version=__version__,
     )
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)

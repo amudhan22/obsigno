@@ -4,7 +4,9 @@ import importlib.metadata
 def test_obsigno_distribution_and_import_namespace_match():
     package = __import__("obsigno")
 
-    assert package.__version__ == "0.3.0"
+    assert package.__version__ == "0.4.0"
+    # One version everywhere: the import, the installed metadata and the API.
+    assert importlib.metadata.version("obsigno") == package.__version__
     assert importlib.metadata.metadata("obsigno")["Name"] == "obsigno"
 
 

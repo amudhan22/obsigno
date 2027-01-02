@@ -6,3 +6,4 @@ __pycache__/
 .obsigno/
 demo_out/
 .hermes/
+.DS_Store
